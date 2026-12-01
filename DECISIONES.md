@@ -27,6 +27,12 @@ Registro de lo que `SPEC.md` no dice o donde dos partes se contradicen. Formato:
 | D20 | 2026-11-30 | 4, 13.1 | `AuditLog` no lleva `updatedAt` ni `deletedAt`. La migración quita al usuario de la app los permisos de modificar y borrar en esa tabla. | Es una bitácora que no se puede editar. |
 | D21 | 2026-11-30 | 13.1 | El usuario de migraciones (`vertex_migrate`) tiene permiso `CREATEDB`. El usuario de la app no. | `prisma migrate dev` necesita crear una base temporal para comparar. |
 | D22 | 2026-11-30 | 4 | Búsqueda de texto completo con una configuración propia `es_sin_acentos` (español + `unaccent`). Es una columna generada `busqueda` con pesos: titular A, bajada B y cuerpo C. | Que "eleccion" encuentre "elección" y "presupuestos" encuentre "presupuesto". |
+| D23 | 2026-11-30 | 9 | El REDACTOR edita sus propias notas solo en Borrador o En revisión. Una vez programada o publicada, solo la cambia un EDITOR o ADMIN. | Cambiar una nota pública equivale a publicar, y publicar es de EDITOR (tabla de roles de la sección 9). |
+| D24 | 2026-11-30 | 9 | Las notas publicadas o programadas no se autoguardan: solo se guardan a mano, eligiendo "Actualización" o "Corrección". | Un autoguardado cambiaría el texto público sin que nadie decida qué tipo de cambio es. |
+| D25 | 2026-11-30 | 9 | Si una nota programada ya no cumple el checklist cuando llega su hora, no se publica: vuelve a En revisión y queda en la bitácora. | Nada sale con el checklist en rojo. |
+| D26 | 2026-11-30 | 13.1 | La lista local de contraseñas comunes es la de `@zxcvbn-ts/language-common` (unas 49,000), más palabras obvias del portal ("vertex", "tabasco", "contraseña"…). Sustituye a las 10,000 de D12. | Es una lista mantenida y más completa, sin consultar servicios externos. Dependencia nueva fuera de la sección 2. |
+| D27 | 2026-11-30 | 15 | Pruebas de integración contra una base PostgreSQL real con `TEST_DATABASE_URL`. Sin esa variable se omiten. Cada prueba vacía las tablas; la ayuda se niega si la URL parece de producción. | Probar permisos, estados e historial con la base real, no con simulaciones. |
+| D28 | 2026-11-30 | 13.1 | Por A1, el layout raíz usa `connection()` y todas las páginas se generan por solicitud. | Una página estática no recibe el nonce y la CSP bloquearía sus scripts. |
 | D16 | 2026-11-30 | 2 | Fuentes Inter y Source Serif 4 autoalojadas desde los paquetes `@fontsource-variable` (no `next/font/google`). | `next/font/google` descarga de Google al construir; así la construcción no depende de la red. |
 
 ## Avisos para Rubén
