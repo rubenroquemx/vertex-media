@@ -1,0 +1,589 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { EditorContent, useEditor } from "@tiptap/react";
+import { Aviso, Boton, Campo, Entrada, estilos } from "@/components/admin/ui";
+import { checklistAprobado, revisarChecklist, TITULAR_MAX, type PuntoChecklist } from "@/lib/notas/checklist";
+import { textoPlano, contarPalabras, type NodoTipTap } from "@/lib/notas/documento";
+import { cambiarEstado, guardarNota, latido } from "@/app/admin/(panel)/notas/acciones";
+import { extensiones } from "./extensiones";
+import { BarraHerramientas, type BloqueInsertable } from "./BarraHerramientas";
+import { DialogoBloque } from "./DialogoBloque";
+import { SubirImagen } from "./SubirImagen";
+import type { MediaInfo, NotaEditor, OpcionesEditor, PermisosEditor } from "./tipos";
+import s from "./editor.module.css";
+
+const ESTADOS = {
+  BORRADOR: "Borrador",
+  EN_REVISION: "En revisión",
+  PROGRAMADA: "Programada",
+  PUBLICADA: "Publicada",
+  RETIRADA: "Retirada",
+} as const;
+
+const AUTOGUARDADO_MS = 10_000;
+
+type Campos = Pick<
+  NotaEditor,
+  "titular" | "bajada" | "quePaso" | "porQueImporta" | "queSigue" | "cobertura" | "tipo" | "seccionId" | "municipioId" | "tagIds" | "imagen"
+>;
+
+export function EditorNota({
+  csrf,
+  nota,
+  opciones,
+  permisos,
+}: {
+  csrf: string;
+  nota: NotaEditor;
+  opciones: OpcionesEditor;
+  permisos: PermisosEditor;
+}) {
+  const router = useRouter();
+  const [campos, setCampos] = useState<Campos>({
+    titular: nota.titular === "Sin título" ? "" : nota.titular,
+    bajada: nota.bajada,
+    quePaso: nota.quePaso,
+    porQueImporta: nota.porQueImporta,
+    queSigue: nota.queSigue,
+    cobertura: nota.cobertura,
+    tipo: nota.tipo,
+    seccionId: nota.seccionId,
+    municipioId: nota.municipioId,
+    tagIds: nota.tagIds,
+    imagen: nota.imagen,
+  });
+  const [version, setVersion] = useState(nota.version);
+  const [sucio, setSucio] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [mensaje, setMensaje] = useState<{ tipo: "ok" | "error" | "atencion"; texto: string } | null>(null);
+  const [ultimoGuardado, setUltimoGuardado] = useState<string | null>(null);
+  const [conflicto, setConflicto] = useState(false);
+  const [otros, setOtros] = useState<string[]>([]);
+  const [dialogo, setDialogo] = useState<BloqueInsertable | null>(null);
+  const [imagenes, setImagenes] = useState<MediaInfo[]>(opciones.imagenes);
+  const [cuerpoTexto, setCuerpoTexto] = useState(() => textoPlano(nota.cuerpo));
+  const [tipoCambio, setTipoCambio] = useState<"actualizacion" | "correccion">("actualizacion");
+  const [textoCorreccion, setTextoCorreccion] = useState("");
+  const [fechaProgramar, setFechaProgramar] = useState(nota.programadaPara ?? "");
+  const [motivoRetiro, setMotivoRetiro] = useState("");
+  const [filtroEtiquetas, setFiltroEtiquetas] = useState("");
+  const [checklistServidor, setChecklistServidor] = useState<PuntoChecklist[] | null>(null);
+
+  const publicadaOProgramada = nota.estado === "PUBLICADA" || nota.estado === "PROGRAMADA";
+  const soloLectura = !permisos.editar || nota.estado === "RETIRADA";
+  const autoguardar = !soloLectura && !publicadaOProgramada;
+
+  const editor = useEditor({
+    extensions: extensiones,
+    content: nota.cuerpo,
+    editable: !soloLectura,
+    immediatelyRender: false,
+    editorProps: { attributes: { class: s.areaTexto!, "aria-label": "Cuerpo de la nota", role: "textbox", "aria-multiline": "true" } },
+    onUpdate: ({ editor: e }) => {
+      setSucio(true);
+      setCuerpoTexto(textoPlano(e.getJSON() as NodoTipTap));
+    },
+  });
+
+  const cambiar = <K extends keyof Campos>(k: K, v: Campos[K]) => {
+    setCampos((c) => ({ ...c, [k]: v }));
+    setSucio(true);
+  };
+
+  const checklist = useMemo(
+    () =>
+      revisarChecklist({
+        titular: campos.titular,
+        bajada: campos.bajada,
+        quePaso: campos.quePaso,
+        porQueImporta: campos.porQueImporta,
+        queSigue: campos.queSigue,
+        cuerpoTexto,
+        cobertura: campos.cobertura,
+        tipo: campos.tipo,
+        seccionId: campos.seccionId,
+        numEtiquetas: campos.tagIds.length,
+        imagen: campos.imagen,
+      }),
+    [campos, cuerpoTexto],
+  );
+  const aprobado = checklistAprobado(checklist);
+
+  const guardar = useCallback(
+    async (manual: boolean): Promise<boolean> => {
+      if (!editor || soloLectura || guardando || conflicto) return false;
+      if (nota.estado === "PUBLICADA" && tipoCambio === "correccion" && !textoCorreccion.trim()) {
+        setMensaje({ tipo: "error", texto: "Explica en una línea qué se corrigió." });
+        return false;
+      }
+      setGuardando(true);
+      const r = await guardarNota({
+        csrf,
+        id: nota.id,
+        versionEsperada: version,
+        manual,
+        datos: {
+          ...campos,
+          titular: campos.titular,
+          imagenId: campos.imagen?.id ?? null,
+          imagen: undefined,
+          cuerpo: editor.getJSON(),
+        },
+        cambioPublicado:
+          nota.estado === "PUBLICADA"
+            ? tipoCambio === "correccion"
+              ? { tipo: "correccion", texto: textoCorreccion }
+              : { tipo: "actualizacion" }
+            : undefined,
+      });
+      setGuardando(false);
+      if (!r.ok) {
+        if (r.conflicto) setConflicto(true);
+        setMensaje({ tipo: "error", texto: r.mensaje });
+        return false;
+      }
+      setVersion(r.version);
+      setSucio(false);
+      setUltimoGuardado(new Intl.DateTimeFormat("es-MX", { timeStyle: "short", timeZone: "America/Mexico_City" }).format(new Date()));
+      if (manual) {
+        setMensaje({ tipo: "ok", texto: nota.estado === "PUBLICADA" ? "Cambios publicados." : "Guardado." });
+        setTextoCorreccion("");
+        if (nota.estado === "PUBLICADA") router.refresh();
+      }
+      return true;
+    },
+    [editor, soloLectura, guardando, conflicto, nota.estado, nota.id, tipoCambio, textoCorreccion, csrf, version, campos, router],
+  );
+
+  // Autoguardado cada 10 s (solo borradores y notas en revisión; DECISIONES D24) y latido de presencia.
+  const guardarRef = useRef(guardar);
+  useEffect(() => {
+    guardarRef.current = guardar;
+  }, [guardar]);
+  const sucioRef = useRef(sucio);
+  useEffect(() => {
+    sucioRef.current = sucio;
+  }, [sucio]);
+
+  useEffect(() => {
+    let activo = true;
+    const tic = async () => {
+      if (autoguardar && sucioRef.current) await guardarRef.current(false);
+      try {
+        const lista = await latido({ csrf, id: nota.id });
+        if (activo) setOtros(lista);
+      } catch {
+        /* sin conexión: se reintenta en el siguiente latido */
+      }
+    };
+    void tic();
+    const t = setInterval(tic, AUTOGUARDADO_MS);
+    return () => {
+      activo = false;
+      clearInterval(t);
+    };
+  }, [autoguardar, csrf, nota.id]);
+
+  // Aviso al salir con cambios sin guardar.
+  useEffect(() => {
+    const antes = (e: BeforeUnloadEvent) => {
+      if (sucioRef.current) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", antes);
+    return () => window.removeEventListener("beforeunload", antes);
+  }, []);
+
+  async function transicion(accion: "revision" | "borrador" | "publicar" | "programar" | "retirar") {
+    setMensaje(null);
+    setChecklistServidor(null);
+    if (sucio && !publicadaOProgramada && !(await guardar(true))) return;
+    if (accion === "publicar" && !window.confirm("¿Publicar esta nota ahora?")) return;
+    if (accion === "retirar" && !window.confirm("La nota dejará de verse y su dirección responderá 410. ¿Retirarla?")) return;
+    const r = await cambiarEstado({ csrf, id: nota.id, accion, fecha: fechaProgramar, motivo: motivoRetiro });
+    if (!r.ok) {
+      if (r.checklist) setChecklistServidor(r.checklist);
+      setMensaje({ tipo: "error", texto: r.mensaje });
+      return;
+    }
+    setSucio(false);
+    router.refresh();
+  }
+
+  function insertarBloque(tipo: BloqueInsertable, attrs: Record<string, string>) {
+    if (!editor) return;
+    setDialogo(null);
+    if (tipo === "enlace") {
+      if (!attrs.url) editor.chain().focus().extendMarkRange("link").unsetLink().run();
+      else editor.chain().focus().extendMarkRange("link").setLink({ href: attrs.url }).run();
+      return;
+    }
+    editor.chain().focus().insertContent({ type: tipo, attrs }).run();
+  }
+
+  const etiquetasVisibles = opciones.etiquetas.filter(
+    (t) => t.tipo !== "MUNICIPIO" && (!filtroEtiquetas || t.nombre.toLowerCase().includes(filtroEtiquetas.toLowerCase())),
+  );
+  const palabras = contarPalabras(cuerpoTexto);
+  const textoArea = (id: keyof Campos, etiqueta: string, ayuda: string, max: number) => (
+    <Campo etiqueta={etiqueta} id={`f-${id}`} ayuda={ayuda}>
+      <textarea
+        id={`f-${id}`}
+        className={estilos.entrada}
+        value={(campos[id] as string) ?? ""}
+        maxLength={max}
+        readOnly={soloLectura}
+        onChange={(e) => cambiar(id, e.target.value as never)}
+      />
+    </Campo>
+  );
+
+  return (
+    <div className={s.contenedor}>
+      <div className={s.cabecera}>
+        <span className={s.estado} data-estado={nota.estado}>
+          {ESTADOS[nota.estado]}
+        </span>
+        <span className={s.guardado} aria-live="polite">
+          {guardando ? "Guardando…" : sucio ? "Cambios sin guardar" : ultimoGuardado ? `Guardado a las ${ultimoGuardado}` : ""}
+        </span>
+        <span className={s.autor}>Autor: {nota.autorNombre}</span>
+      </div>
+
+      {otros.length > 0 ? (
+        <Aviso tipo="atencion">
+          {otros.join(", ")} también {otros.length > 1 ? "tienen" : "tiene"} esta nota abierta. Coordínense para no
+          perder cambios.
+        </Aviso>
+      ) : null}
+      {conflicto ? (
+        <Aviso tipo="error">
+          Alguien más guardó esta nota. Copia lo que necesites y{" "}
+          <button type="button" className={estilos.botonTexto} onClick={() => window.location.reload()}>
+            recarga la página
+          </button>
+          .
+        </Aviso>
+      ) : null}
+      {mensaje ? <Aviso tipo={mensaje.tipo}>{mensaje.texto}</Aviso> : null}
+      {soloLectura && nota.estado !== "RETIRADA" ? (
+        <Aviso tipo="atencion">Puedes ver esta nota, pero no editarla.</Aviso>
+      ) : null}
+      {nota.estado === "RETIRADA" ? <Aviso tipo="atencion">Nota retirada. Motivo: {nota.motivoRetiro}</Aviso> : null}
+
+      <div className={s.columnas}>
+        <div className={s.principal}>
+          <Campo etiqueta="Titular" id="f-titular" ayuda={`${campos.titular.length} de ${TITULAR_MAX} caracteres`}>
+            <textarea
+              id="f-titular"
+              className={`${estilos.entrada} ${s.titular}`}
+              value={campos.titular}
+              maxLength={200}
+              rows={2}
+              readOnly={soloLectura}
+              placeholder="Escribe el titular"
+              aria-invalid={campos.titular.length > TITULAR_MAX}
+              onChange={(e) => cambiar("titular", e.target.value.replace(/\n/g, " "))}
+            />
+          </Campo>
+          {textoArea("bajada", "Bajada", "Una o dos frases que completan el titular.", 600)}
+          <div className={s.camposFijos}>
+            {textoArea("quePaso", "Qué pasó", "El hecho central.", 1500)}
+            {textoArea("porQueImporta", "Por qué importa", "El efecto para el lector.", 1500)}
+            {textoArea("queSigue", "Qué sigue", "Próxima fecha, votación o plazo.", 1500)}
+          </div>
+
+          <div className={s.etiquetaCuerpo} id="cuerpo-etiqueta">
+            Cuerpo de la nota <span>{palabras} palabras</span>
+          </div>
+          {editor ? (
+            <div className={s.editor}>
+              <BarraHerramientas editor={editor} alInsertar={setDialogo} deshabilitado={soloLectura} />
+              <EditorContent editor={editor} />
+            </div>
+          ) : (
+            <p>Cargando el editor…</p>
+          )}
+        </div>
+
+        <aside className={s.lateral} aria-label="Datos de la nota">
+          <section className={s.panel}>
+            <h2>Publicación</h2>
+            {nota.publicadaEnTexto ? <p className={s.dato}>Publicada: {nota.publicadaEnTexto}</p> : null}
+            {nota.rutaPublica && nota.estado === "PUBLICADA" ? (
+              <p className={s.dato}>
+                <a href={nota.rutaPublica} target="_blank" rel="noopener">
+                  Ver en el portal ↗
+                </a>
+              </p>
+            ) : null}
+
+            {nota.estado === "PUBLICADA" && permisos.editar ? (
+              <fieldset className={s.tipoCambio}>
+                <legend>Al guardar, este cambio es:</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="tipoCambio"
+                    checked={tipoCambio === "actualizacion"}
+                    onChange={() => setTipoCambio("actualizacion")}
+                  />{" "}
+                  Actualización (información nueva)
+                </label>
+                {permisos.corregir ? (
+                  <label>
+                    <input
+                      type="radio"
+                      name="tipoCambio"
+                      checked={tipoCambio === "correccion"}
+                      onChange={() => setTipoCambio("correccion")}
+                    />{" "}
+                    Corrección pública (había un error)
+                  </label>
+                ) : null}
+                {tipoCambio === "correccion" ? (
+                  <Campo etiqueta="Qué se corrigió" id="f-correccion" ayuda="Se muestra en la nota y en la página de Correcciones.">
+                    <Entrada
+                      id="f-correccion"
+                      value={textoCorreccion}
+                      maxLength={500}
+                      onChange={(e) => setTextoCorreccion(e.target.value)}
+                    />
+                  </Campo>
+                ) : null}
+              </fieldset>
+            ) : null}
+
+            <div className={s.acciones}>
+              {!soloLectura ? (
+                <Boton type="button" onClick={() => void guardar(true)} disabled={guardando || conflicto}>
+                  {nota.estado === "PUBLICADA" ? "Guardar y publicar cambios" : "Guardar"}
+                </Boton>
+              ) : null}
+              {nota.estado === "BORRADOR" && permisos.editar ? (
+                <Boton type="button" variante="secundario" onClick={() => void transicion("revision")}>
+                  Enviar a revisión
+                </Boton>
+              ) : null}
+              {nota.estado === "EN_REVISION" && permisos.editar ? (
+                <Boton type="button" variante="secundario" onClick={() => void transicion("borrador")}>
+                  Devolver a borrador
+                </Boton>
+              ) : null}
+              {permisos.publicar && ["BORRADOR", "EN_REVISION", "PROGRAMADA", "RETIRADA"].includes(nota.estado) ? (
+                <Boton type="button" onClick={() => void transicion("publicar")} disabled={!aprobado}>
+                  {nota.estado === "RETIRADA" ? "Publicar de nuevo" : "Publicar ahora"}
+                </Boton>
+              ) : null}
+            </div>
+
+            {permisos.publicar && ["BORRADOR", "EN_REVISION", "PROGRAMADA"].includes(nota.estado) ? (
+              <div className={s.programar}>
+                <Campo etiqueta="Programar para" id="f-programar" ayuda="Hora de Ciudad de México.">
+                  <Entrada
+                    id="f-programar"
+                    type="datetime-local"
+                    value={fechaProgramar}
+                    onChange={(e) => setFechaProgramar(e.target.value)}
+                  />
+                </Campo>
+                <div className={estilos.fila}>
+                  <Boton
+                    type="button"
+                    variante="secundario"
+                    disabled={!aprobado || !fechaProgramar}
+                    onClick={() => void transicion("programar")}
+                  >
+                    {nota.estado === "PROGRAMADA" ? "Cambiar hora" : "Programar"}
+                  </Boton>
+                  {nota.estado === "PROGRAMADA" ? (
+                    <Boton type="button" variante="texto" onClick={() => void transicion("borrador")}>
+                      Cancelar programación
+                    </Boton>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
+            {permisos.publicar && nota.estado === "PUBLICADA" ? (
+              <details className={s.retirar}>
+                <summary>Retirar nota</summary>
+                <Campo etiqueta="Motivo del retiro" id="f-retiro" ayuda="Queda en el registro.">
+                  <Entrada id="f-retiro" value={motivoRetiro} maxLength={500} onChange={(e) => setMotivoRetiro(e.target.value)} />
+                </Campo>
+                <Boton type="button" variante="peligro" disabled={!motivoRetiro.trim()} onClick={() => void transicion("retirar")}>
+                  Retirar
+                </Boton>
+              </details>
+            ) : null}
+
+            <p className={s.enlaces}>
+              <Link href={`/admin/notas/${nota.id}/historial`}>Historial de cambios</Link>
+              {" · "}
+              <Link href={`/admin/vista-previa/${nota.id}`} target="_blank">
+                Vista previa ↗
+              </Link>
+            </p>
+          </section>
+
+          <section className={s.panel} aria-labelledby="checklist-titulo">
+            <h2 id="checklist-titulo">Checklist de publicación</h2>
+            <ul className={s.checklist}>
+              {(checklistServidor ?? checklist).map((p) => (
+                <li key={p.clave} data-ok={p.ok} data-bloquea={p.bloquea}>
+                  <span aria-hidden="true">{p.ok ? "✓" : p.bloquea ? "✕" : "…"}</span>
+                  <span>
+                    {p.texto}
+                    <span className="sr-only">{p.ok ? ": cumple" : p.bloquea ? ": falta" : ": pendiente, no bloquea"}</span>
+                    {p.detalle ? <small>{p.detalle}</small> : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className={s.panel}>
+            <h2>Clasificación</h2>
+            <Campo etiqueta="Cobertura" id="f-cobertura">
+              <select
+                id="f-cobertura"
+                className={estilos.entrada}
+                value={campos.cobertura ?? ""}
+                disabled={soloLectura}
+                onChange={(e) => cambiar("cobertura", (e.target.value || null) as Campos["cobertura"])}
+              >
+                <option value="">Elige…</option>
+                <option value="NACIONAL">● Nacional</option>
+                <option value="TABASCO">◆ Tabasco</option>
+              </select>
+            </Campo>
+            {campos.cobertura === "TABASCO" ? (
+              <Campo etiqueta="Municipio (opcional)" id="f-municipio">
+                <select
+                  id="f-municipio"
+                  className={estilos.entrada}
+                  value={campos.municipioId ?? ""}
+                  disabled={soloLectura}
+                  onChange={(e) => cambiar("municipioId", e.target.value || null)}
+                >
+                  <option value="">Todo Tabasco</option>
+                  {opciones.municipios.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nombre}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+            ) : null}
+            <Campo etiqueta="Sección" id="f-seccion">
+              <select
+                id="f-seccion"
+                className={estilos.entrada}
+                value={campos.seccionId ?? ""}
+                disabled={soloLectura}
+                onChange={(e) => cambiar("seccionId", e.target.value || null)}
+              >
+                <option value="">Elige…</option>
+                {opciones.secciones.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nombre}
+                  </option>
+                ))}
+              </select>
+            </Campo>
+            <Campo etiqueta="Tipo de contenido" id="f-tipo">
+              <select
+                id="f-tipo"
+                className={estilos.entrada}
+                value={campos.tipo ?? ""}
+                disabled={soloLectura}
+                onChange={(e) => cambiar("tipo", (e.target.value || null) as Campos["tipo"])}
+              >
+                <option value="">Elige…</option>
+                <option value="INFORMACION">Información</option>
+                <option value="ANALISIS">Análisis</option>
+                <option value="OPINION">Opinión</option>
+                <option value="VERIFICACION">Verificación</option>
+              </select>
+            </Campo>
+          </section>
+
+          <section className={s.panel}>
+            <h2>Etiquetas</h2>
+            <Campo etiqueta="Buscar etiqueta" id="f-filtro-etiquetas">
+              <Entrada id="f-filtro-etiquetas" value={filtroEtiquetas} onChange={(e) => setFiltroEtiquetas(e.target.value)} />
+            </Campo>
+            <fieldset className={s.listaEtiquetas}>
+              <legend className="sr-only">Etiquetas de la nota</legend>
+              {etiquetasVisibles.length === 0 ? <p className={s.dato}>No hay etiquetas que coincidan.</p> : null}
+              {etiquetasVisibles.slice(0, 60).map((t) => (
+                <label key={t.id}>
+                  <input
+                    type="checkbox"
+                    checked={campos.tagIds.includes(t.id)}
+                    disabled={soloLectura}
+                    onChange={(e) =>
+                      cambiar("tagIds", e.target.checked ? [...campos.tagIds, t.id] : campos.tagIds.filter((x) => x !== t.id))
+                    }
+                  />{" "}
+                  {t.nombre}
+                </label>
+              ))}
+            </fieldset>
+            <p className={s.dato}>
+              <Link href="/admin/etiquetas">Administrar etiquetas</Link>
+            </p>
+          </section>
+
+          <section className={s.panel}>
+            <h2>Imagen principal</h2>
+            {campos.imagen ? (
+              <figure className={s.imagenPrincipal}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- variante propia */}
+                {campos.imagen.url ? <img src={campos.imagen.url} alt={campos.imagen.alt} /> : null}
+                <figcaption>
+                  {campos.imagen.alt} · {campos.imagen.credito} · {campos.imagen.ancho} px
+                </figcaption>
+              </figure>
+            ) : (
+              <p className={s.dato}>Sin imagen.</p>
+            )}
+            {!soloLectura && imagenes.length > 0 ? (
+              <Campo etiqueta="Elegir de las recientes" id="f-imagen">
+                <select
+                  id="f-imagen"
+                  className={estilos.entrada}
+                  value={campos.imagen?.id ?? ""}
+                  onChange={(e) => cambiar("imagen", imagenes.find((i) => i.id === e.target.value) ?? null)}
+                >
+                  <option value="">Sin imagen</option>
+                  {imagenes.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.alt} ({i.ancho} px)
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+            ) : null}
+            {!soloLectura ? (
+              <details>
+                <summary>Subir una imagen nueva</summary>
+                <SubirImagen
+                  csrf={csrf}
+                  alSubir={(m) => {
+                    setImagenes((l) => [m, ...l]);
+                    cambiar("imagen", m);
+                  }}
+                />
+              </details>
+            ) : null}
+          </section>
+        </aside>
+      </div>
+
+      <DialogoBloque tipo={dialogo} imagenes={imagenes} alCerrar={() => setDialogo(null)} alConfirmar={insertarBloque} />
+    </div>
+  );
+}

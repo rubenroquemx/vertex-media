@@ -29,6 +29,10 @@
     "@node-rs/argon2": "2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@tiptap/core": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/react": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
     "@zxcvbn-ts/language-common": "4.2.0",
     "bullmq": "6.7.10",
     "ioredis": "6.1.0",
@@ -41,6 +45,7 @@
     "react-dom": "19.3.1",
     "sanitize-html": "2.18.2",
     "server-only": "0.0.1",
+    "sharp": "0.35.6",
     "tsx": "4.23.15",
     "zod": "4.6.7"
   },

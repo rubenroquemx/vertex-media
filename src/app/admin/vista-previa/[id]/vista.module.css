@@ -1,0 +1,40 @@
+.fondo {
+  min-height: 100dvh;
+  background: var(--surface);
+}
+
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--ink);
+  color: #fff;
+}
+
+.barra a {
+  color: #fff;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+}
+
+.barra a[aria-current="page"] {
+  font-weight: 700;
+  text-decoration-thickness: 3px;
+}
+
+.escritorio {
+  background: var(--paper);
+}
+
+.movil {
+  width: 375px;
+  max-width: 100%;
+  margin: 1rem auto;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  --body-size: 18px;
+}

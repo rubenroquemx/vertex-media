@@ -19,3 +19,13 @@ describe("fechas en hora de Ciudad de México", () => {
     expect(inicioDelDia(noche).toISOString()).toBe("2026-11-30T06:00:00.000Z");
   });
 });
+
+describe("campo de fecha y hora del panel", () => {
+  it("interpreta la hora escrita como hora de CDMX", async () => {
+    const { desdeLocalCdmx, aLocalCdmx } = await import("@/lib/fechas");
+    const d = desdeLocalCdmx("2026-11-30T14:00");
+    expect(d?.toISOString()).toBe("2026-11-30T20:00:00.000Z");
+    expect(aLocalCdmx(d!)).toBe("2026-11-30T14:00");
+    expect(desdeLocalCdmx("mañana")).toBeNull();
+  });
+});

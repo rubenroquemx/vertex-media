@@ -57,3 +57,18 @@ export function inicioDelDia(fecha: Date): Date {
   local.setUTCHours(0, 0, 0, 0);
   return new Date(local.getTime() - off * 60_000);
 }
+
+/** "2026-11-30T14:00" escrito en hora de CDMX (campo datetime-local) → instante UTC. */
+export function desdeLocalCdmx(valor: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valor);
+  if (!m) return null;
+  const comoUtc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]));
+  // Primero con el desfase aproximado y luego con el de ese instante (por si cambia el horario).
+  const aprox = new Date(comoUtc - desfaseMinutos(new Date(comoUtc)) * 60_000);
+  return new Date(comoUtc - desfaseMinutos(aprox) * 60_000);
+}
+
+/** Instante UTC → "2026-11-30T14:00" en hora de CDMX (para el campo datetime-local). */
+export function aLocalCdmx(fecha: Date): string {
+  return isoConDesfase(fecha).slice(0, 16);
+}
