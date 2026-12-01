@@ -4,8 +4,14 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
-    include: ["tests/unit/**/*.test.ts"],
+    include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
     environment: "node",
+    // Las pruebas de integración comparten una base de datos: se corren en serie.
+    fileParallelism: false,
+    alias: {
+      // "server-only" solo protege del bundle del navegador; en las pruebas no aplica.
+      "server-only": new URL("./tests/vacio.ts", import.meta.url).pathname,
+    },
     env: {
       TZ: "America/Mexico_City",
       APP_TIMEZONE: "America/Mexico_City",

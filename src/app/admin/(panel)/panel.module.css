@@ -1,0 +1,87 @@
+.contenedor {
+  min-height: 100dvh;
+  background: var(--paper);
+}
+
+.saltar {
+  position: absolute;
+  left: -999px;
+  top: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--ink);
+  color: #fff;
+  z-index: 10;
+}
+
+.saltar:focus {
+  left: 0.5rem;
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.marca {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.marca span {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  margin-left: 0.25rem;
+}
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25rem;
+  flex: 1;
+}
+
+.menu a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 0.6rem;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.menu a:hover {
+  background: var(--surface);
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.usuario a {
+  color: var(--ink-2);
+}
+
+.contenido {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+}
+
+.titulo {
+  margin: 0 0 1rem;
+  font-size: 1.6rem;
+}
