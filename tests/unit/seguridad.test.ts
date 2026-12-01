@@ -72,10 +72,10 @@ describe("límite de solicitudes", () => {
 });
 
 describe("CSRF", () => {
-  const sitio = "https://noticias.vertexapp.org";
+  const sitio = "https://media.vertexapp.org";
 
   it("acepta solo el origen propio", () => {
-    expect(origenPermitido("https://noticias.vertexapp.org", sitio)).toBe(true);
+    expect(origenPermitido("https://media.vertexapp.org", sitio)).toBe(true);
     expect(origenPermitido("https://vertexapp.org", sitio)).toBe(false);
     expect(origenPermitido("https://evil.example", sitio)).toBe(false);
     expect(origenPermitido(null, sitio)).toBe(false);

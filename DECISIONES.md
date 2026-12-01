@@ -37,6 +37,7 @@ Registro de lo que `SPEC.md` no dice o donde dos partes se contradicen. Formato:
 | D30 | 2026-11-30 | 13.1 | Una página del panel sin permiso responde 404, no 403. | `forbidden()` de Next.js sigue siendo experimental; 404 además no revela que la página existe. |
 | D31 | 2026-11-30 | 13.1 | Quedan para después: regenerar los códigos de recuperación desde "Mi cuenta" y que un REDACTOR active el doble factor por su cuenta (hoy solo lo activa si su rol lo exige). Si un ADMIN cambia a alguien a EDITOR o ADMIN sin doble factor, se cierran sus sesiones y al entrar lo configura. | No lo pide el SPEC de forma explícita; no bloquea la fase. |
 | D32 | 2026-11-30 | 13.2 | El worker revisa `/api/salud` cada minuto. Si una nota programada lleva más de 2 minutos sin salir, avisa. Las alertas no se repiten en 30 minutos y avisan al resolverse. | Criterios de 13.2 que aplican a la Fase 1. |
+| D33 | 2026-12-01 | 2, 13.1, 14.4 | **Decisión de Rubén:** el portal vive en `https://media.vertexapp.org`, no en `noticias.vertexapp.org`. Todas las URLs salen de `SITE_URL`; el boletín sigue en `boletin.vertexapp.org`. | Es el dominio ya desplegado en Easypanel. Falta actualizarlo en el documento maestro (SPEC 2, 13.1, 14.4) y en el lienzo de arquitectura. |
 | D16 | 2026-11-30 | 2 | Fuentes Inter y Source Serif 4 autoalojadas desde los paquetes `@fontsource-variable` (no `next/font/google`). | `next/font/google` descarga de Google al construir; así la construcción no depende de la red. |
 
 ## Avisos para Rubén

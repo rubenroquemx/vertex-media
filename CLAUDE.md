@@ -1,4 +1,4 @@
-# Portal de noticias Vertex · noticias.vertexapp.org
+# Portal de noticias Vertex · media.vertexapp.org
 
 Portal de noticias políticas (Nacional y Tabasco) con panel editorial propio, recolector de fuentes y redacción asistida por IA. Dueño: Rubén Roque (Vertex).
 

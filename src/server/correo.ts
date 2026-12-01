@@ -34,7 +34,7 @@ export async function enviarCorreo(correo: Correo): Promise<boolean> {
       from: env().SMTP_FROM,
       to: correo.para,
       subject: correo.asunto,
-      text: `${correo.texto}\n\n—\nVertex Noticias · noticias.vertexapp.org\nEste correo se envió automáticamente; no respondas a esta dirección.`,
+      text: `${correo.texto}\n\n—\nVertex Noticias · media.vertexapp.org\nEste correo se envió automáticamente; no respondas a esta dirección.`,
     });
     return true;
   } catch (error) {

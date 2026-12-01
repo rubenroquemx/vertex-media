@@ -1,7 +1,7 @@
 # Portal Vertex · despliegue en Easypanel (servicio de tipo Compose desde GitHub).
 #
 # Diferencias con docker-compose.yml:
-# - Ningún puerto se publica en el servidor: el dominio noticias.vertexapp.org se asigna en
+# - Ningún puerto se publica en el servidor: el dominio media.vertexapp.org se asigna en
 #   Easypanel al servicio `web`, puerto 3000 (Easypanel pone el HTTPS).
 # - Sin Mailpit: en producción se usan las variables SMTP_*.
 # Las variables van en la pestaña "Environment" del servicio en Easypanel (Easypanel las guarda en .env).
