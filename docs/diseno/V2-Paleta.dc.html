@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sistema de color del portal político</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1A1D21}
+.n{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:#6D28D9;color:#fff;font-size:12px;font-weight:700;padding:0 6px;box-sizing:border-box;flex:none}
+.ann{display:inline-flex;align-items:flex-start;gap:6px;font-size:12px;color:#5B21B6;font-weight:600;line-height:1.35}
+.h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.1em;color:#4A5058}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.08em;padding:5px 10px;border-radius:4px}
+</style>
+</helmet>
+<div style="width:1440px;height:2100px;box-sizing:border-box;padding:64px 72px;background:#FAFAF7;display:flex;flex-direction:column;gap:40px">
+
+<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:10px;max-width:760px">
+<span class="h2">SISTEMA DE COLOR · V2</span>
+<h1 style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:52px;line-height:1.05;font-weight:700">Papel, tinta y petróleo: una paleta sin partido</h1>
+<p style="margin:0;font-size:17px;line-height:1.5;color:#4A5058">En un medio político, el color es una señal ideológica. La marca usa neutros de baja saturación y un solo acento que ningún partido mexicano tiene como propio. El color de los partidos solo aparece en datos electorales, siempre con su nombre.</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;width:420px">
+<span class="h2">PROPORCIÓN DE USO</span>
+<div style="display:flex;height:44px;border-radius:6px;overflow:hidden;border:1px solid #DCDDD8">
+<div style="flex:60;background:#FAFAF7;display:flex;align-items:center;padding-left:10px;font-size:12px;font-weight:700">60 papel</div>
+<div style="flex:30;background:#1A1D21;color:#fff;display:flex;align-items:center;padding-left:10px;font-size:12px;font-weight:700">30 tinta</div>
+<div style="flex:10;background:#1F5662;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">10</div>
+</div>
+<span class="ann"><span class="n">1</span>Regla 60-30-10: el acento solo guía (enlaces, botones, Tabasco), nunca decora</span>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:14px">
+<span class="h2">COLORES DE MARCA E INTERFAZ</span>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="8">
+<div style="display:flex;flex-direction:column;border:1px solid #DCDDD8;border-radius:10px;overflow:hidden;background:#fff">
+<div style="height:96px;background:{{s.hex}};display:flex;align-items:flex-end;padding:10px 12px;box-sizing:border-box;font-size:12px;font-weight:700;color:{{s.on}}">{{s.ratio}}</div>
+<div style="padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+<strong style="font-size:15px">{{s.name}}</strong>
+<span style="font-size:12px;font-family:ui-monospace,Menlo,monospace;color:#4A5058">{{s.hex}}</span>
+<span style="font-size:13px;line-height:1.4;color:#1A1D21">{{s.use}}</span>
+</div>
+</div>
+</sc-for>
+</div>
+<span class="ann"><span class="n">2</span>Fondo papel (no blanco puro) y texto tinta: contraste de ~16:1 sin deslumbrar; todos los textos superan el 4.5:1 de WCAG</span>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+<div style="background:#fff;border:1px solid #DCDDD8;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:14px">
+<span class="h2">COBERTURA: NACIONAL / TABASCO</span>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<span class="tag" style="background:#1A1D21;color:#fff">● NACIONAL</span>
+<span class="tag" style="background:#1F5662;color:#fff">◆ TABASCO</span>
+<span class="tag" style="background:#E3EEF0;color:#1F5662">◆ CENTRO</span>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.5;color:#4A5058">Tinta para Nacional y petróleo para Tabasco. Cada etiqueta lleva además una forma (● / ◆) y su nombre, así que no depende solo del color. Los municipios usan el tinte claro.</p>
+<span class="ann"><span class="n">3</span>El lector sabe en un vistazo si la nota es nacional o local</span>
+</div>
+<div style="background:#fff;border:1px solid #DCDDD8;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:14px">
+<span class="h2">TIPO DE CONTENIDO</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<span class="tag" style="border:1.5px solid #1A1D21">INFORMACIÓN</span>
+<span class="tag" style="border:1.5px solid #1F5662;color:#1F5662">ANÁLISIS</span>
+<span class="tag" style="background:#F3ECDD;color:#5C4419;font-style:italic">OPINIÓN</span>
+<span class="tag" style="background:#1A1D21;color:#fff">✓ VERIFICACIÓN</span>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.5;color:#4A5058">La opinión cambia de fondo (papel cálido) y de tipografía (serif itálica). Así no se confunde con la información.</p>
+<span class="ann"><span class="n">4</span>Separar opinión e información es clave con la confianza en mínimos históricos (Reuters 2026)</span>
+</div>
+<div style="background:#fff;border:1px solid #DCDDD8;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:14px">
+<span class="h2">VERIFICADOR DE DECLARACIONES</span>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span class="tag" style="background:#E3EEF0;color:#1F5662;justify-content:flex-start">✓ VERDADERO</span>
+<span class="tag" style="background:#FBF0DC;color:#7A4F00;justify-content:flex-start">◐ ENGAÑOSO / SIN CONTEXTO</span>
+<span class="tag" style="background:#FBE7E5;color:#9B1C14;justify-content:flex-start">✕ FALSO</span>
+<span class="tag" style="background:#F0F1EC;color:#4A5058;justify-content:flex-start">? NO VERIFICABLE</span>
+</div>
+<span class="ann"><span class="n">5</span>Ícono y palabra, no solo color (accesible para daltonismo)</span>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px">
+<div style="background:#fff;border:1px solid #DCDDD8;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:14px">
+<span class="h2">COLORES QUE LA MARCA NO USA (SOLO EN DATOS ELECTORALES)</span>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<sc-for list="{{banned}}" as="b" hint-placeholder-count="8">
+<div style="display:flex;align-items:center;gap:8px;border:1px solid #DCDDD8;border-radius:20px;padding:4px 12px 4px 4px;font-size:12px;font-weight:600">
+<span style="width:24px;height:24px;border-radius:12px;background:{{b.hex}};display:block"></span>{{b.name}}
+</div>
+</sc-for>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.5;color:#4A5058">Guinda, azul vivo, rojo, verde, amarillo oro, naranja, dorado y rosa ya están asociados a partidos, gobiernos o movimientos. Usarlos como marca restaría credibilidad ante la mitad del público. En gráficas electorales se usan los colores oficiales de cada partido, siempre con su nombre.</p>
+<span class="ann"><span class="n">6</span>Neutralidad cromática: nadie debe “leer” filiación en la portada</span>
+</div>
+<div style="background:#121518;border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:12px;color:#E6E8EA">
+<span style="margin:0;font-size:13px;font-weight:800;letter-spacing:.1em;color:#A9AFB6">MODO OSCURO (OPCIONAL)</span>
+<span class="tag" style="background:#7FB3BF;color:#0B1F24;align-self:flex-start">◆ TABASCO</span>
+<span style="font-family:'Source Serif 4',Georgia,serif;font-size:24px;font-weight:700;line-height:1.2">[Titular en modo oscuro]</span>
+<span style="font-size:15px;line-height:1.55;color:#C5CAD0">Fondo #121518 (no negro puro), texto #E6E8EA y acento aclarado #7FB3BF.</span>
+<span style="font-size:12px;font-weight:600;color:#C4B5FD;line-height:1.35">7 · Claro por defecto (mejor rendimiento de lectura); oscuro como opción del lector</span>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;background:#fff;border:1px solid #DCDDD8;border-radius:10px;padding:24px">
+<div style="display:flex;flex-direction:column;gap:10px">
+<span class="h2">TIPOGRAFÍA · LECTURA</span>
+<span style="font-family:'Source Serif 4',Georgia,serif;font-size:36px;font-weight:700;line-height:1.1">Source Serif 4 — titulares y cuerpo</span>
+<span style="font-family:'Source Serif 4',Georgia,serif;font-size:19px;line-height:1.6;color:#1A1D21">Cuerpo de 19 px en escritorio y 18 px en móvil, interlineado 1.6 y columnas de 65 a 75 caracteres. La serif da tono editorial y se lee bien en textos largos.</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<span class="h2">TIPOGRAFÍA · INTERFAZ Y DATOS</span>
+<span style="font-size:30px;font-weight:800;line-height:1.1">Inter — menús, etiquetas, cifras</span>
+<span style="font-size:15px;line-height:1.55;color:#4A5058">Inter con cifras tabulares en tablas, votaciones y encuestas. Pesos de 400 a 800; nunca menos de 12 px.</span>
+<span class="ann"><span class="n">8</span>Dos familias, sin decoración: la jerarquía la marca el tamaño</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      swatches: [
+        { name: 'Papel', hex: '#FAFAF7', on: '#1A1D21', ratio: 'Fondo', use: 'Fondo general. Blanco cálido que reduce el deslumbramiento.' },
+        { name: 'Tinta', hex: '#1A1D21', on: '#FFFFFF', ratio: '16.5:1', use: 'Titulares, cuerpo de texto, etiqueta Nacional.' },
+        { name: 'Tinta secundaria', hex: '#4A5058', on: '#FFFFFF', ratio: '7.6:1', use: 'Bajadas, metadatos, pies de foto.' },
+        { name: 'Petróleo (acento)', hex: '#1F5662', on: '#FFFFFF', ratio: '7.8:1', use: 'Enlaces, botones, etiqueta Tabasco, herramientas.' },
+        { name: 'Petróleo claro', hex: '#E3EEF0', on: '#1F5662', ratio: 'Tinte', use: 'Cajas de contexto, fichas, municipios.' },
+        { name: 'Superficie', hex: '#F0F1EC', on: '#1A1D21', ratio: 'Bloques', use: 'Módulos, puntos clave, barras laterales.' },
+        { name: 'Línea', hex: '#DCDDD8', on: '#1A1D21', ratio: 'Divisor', use: 'Bordes y separadores. Nunca para texto.' },
+        { name: 'Señal (última hora)', hex: '#B42318', on: '#FFFFFF', ratio: '6.3:1', use: 'Solo urgencia: punto de “En vivo” y “Última hora”.' }
+      ],
+      banned: [
+        { name: 'Guinda', hex: '#7A1E3A' }, { name: 'Azul vivo', hex: '#0057B8' }, { name: 'Rojo', hex: '#D52B1E' },
+        { name: 'Verde', hex: '#2E8B3A' }, { name: 'Amarillo oro', hex: '#F5C400' }, { name: 'Naranja', hex: '#FF8300' },
+        { name: 'Dorado', hex: '#B8954A' }, { name: 'Rosa', hex: '#E5468F' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

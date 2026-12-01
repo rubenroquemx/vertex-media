@@ -1,0 +1,131 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-30T14:39:51Z"
+ },
+ "title": "Wireframe portal de noticias — retención y UX",
+ "launch": {
+  "view": "canvas",
+  "page": "v3"
+ },
+ "pages": [
+  {
+   "id": "v1",
+   "name": "v1 · Wireframe base"
+  },
+  {
+   "id": "v2",
+   "name": "v2 · Política Nacional y Tabasco"
+  },
+  {
+   "id": "v3",
+   "name": "Arquitectura Vertex"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 3600,
+   "title": "Portada (escritorio)",
+   "expand": "fill",
+   "page": "v1"
+  },
+  "Articulo.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 3400,
+   "title": "Nota / artículo (escritorio)",
+   "expand": "fill",
+   "page": "v1"
+  },
+  "Movil.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 390,
+   "h": 2800,
+   "title": "Nota (móvil)",
+   "page": "v1"
+  },
+  "V2-Paleta.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2100,
+   "title": "Sistema de color y tipografía",
+   "page": "v2"
+  },
+  "V2-Portada.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 3800,
+   "title": "Portada política (escritorio)",
+   "expand": "fill",
+   "page": "v2"
+  },
+  "V2-Nota.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 5300,
+   "title": "Nota política con herramientas (escritorio)",
+   "expand": "fill",
+   "page": "v2"
+  },
+  "V3-Arquitectura.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1680,
+   "h": 880,
+   "title": "Dominios y subdominios Vertex",
+   "page": "v3"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Articulo.dc.html",
+  "Movil.dc.html",
+  "V2-Paleta.dc.html",
+  "V2-Portada.dc.html",
+  "V2-Nota.dc.html",
+  "V3-Arquitectura.dc.html"
+ ],
+ "notes": {
+  "titulo": {
+   "x": 0,
+   "y": -320,
+   "text": "Wireframe · Portal de noticias orientado a retención",
+   "kind": "title1",
+   "maxW": 3430,
+   "page": "v1"
+  },
+  "leyenda": {
+   "x": 3040,
+   "y": 2900,
+   "w": 390,
+   "text": "Los círculos naranjas numerados marcan cada decisión de UX y su fundamento (NN/g, Google News UX Playbook, Chartbeat, Medill, Reuters Institute).",
+   "fill": "orange"
+  },
+  "titulo2": {
+   "x": 0,
+   "y": -320,
+   "text": "v2 · Portal político: Nacional y Tabasco",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "v2"
+  },
+  "leyenda2": {
+   "x": 0,
+   "y": 2200,
+   "w": 480,
+   "text": "Los círculos morados numerados son notas de diseño (no forman parte de la interfaz). El color de los partidos solo se usa en gráficas electorales.",
+   "fill": "purple",
+   "page": "v2"
+  }
+ },
+ "designSystems": []
+}
