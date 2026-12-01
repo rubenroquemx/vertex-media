@@ -18,4 +18,21 @@ Portal de noticias políticas (Nacional y Tabasco) con panel editorial propio, r
 - Cada cambio con pruebas. No marques una tarea como hecha si las pruebas fallan.
 
 ## Comandos
-Define y documenta aquí, al terminar la fase 1, los comandos para: levantar en desarrollo, correr pruebas, migrar la base, sembrar datos de ejemplo y construir para producción.
+Requisitos: Node 24, Docker Desktop. Copia `.env.example` a `.env` y llena las claves (`openssl rand -hex 32` para `SESSION_SECRET` y `ENCRYPTION_KEY`).
+
+| Para | Comando |
+| --- | --- |
+| Instalar dependencias | `npm install` (genera el cliente de Prisma) |
+| Levantar base, Redis y Mailpit | `docker compose --profile dev up -d db redis mailpit` |
+| Migrar la base | `npm run db:deploy` (aplica migraciones) · `npm run db:migrate` (crear una nueva en desarrollo) |
+| Sembrar datos (municipios, secciones, páginas, ADMIN) | `npm run db:seed` → imprime el enlace de invitación del ADMIN (`ADMIN_EMAIL`) |
+| Panel y portal en desarrollo | `npm run dev` → http://localhost:3000/admin |
+| Worker en desarrollo | `npm run worker:dev` |
+| Correos de desarrollo | http://localhost:8025 (Mailpit) |
+| Pruebas unitarias e integración | `npm test` (las de integración necesitan `TEST_DATABASE_URL` apuntando a una base de pruebas migrada; sin ella se omiten) |
+| Pruebas de punta a punta | con la app corriendo: `E2E_DATABASE_URL=<base de pruebas> npm run test:e2e` |
+| Tipos y estilo | `npm run typecheck` · `npm run lint` |
+| Construir para producción | `npm run build` · todo en contenedores: `docker compose up -d --build` |
+| Migrar y sembrar en contenedores | `docker compose run --rm worker npm run db:deploy` · `docker compose run --rm worker npm run db:seed` |
+
+Nunca apuntes `TEST_DATABASE_URL` ni `E2E_DATABASE_URL` a producción: las pruebas vacían tablas.

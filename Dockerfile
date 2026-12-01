@@ -9,7 +9,9 @@ WORKDIR /app
 
 # --- Dependencias completas ---
 FROM base AS deps
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json prisma.config.ts ./
+COPY prisma ./prisma
+# postinstall genera el cliente de Prisma, por eso el esquema se copia antes.
 RUN npm ci
 
 # --- Compilación ---
