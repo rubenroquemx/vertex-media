@@ -66,10 +66,10 @@
 Hecho:
 - ~~Correr las pruebas de punta a punta~~ (13 de 13).
 - ~~Revisar con axe-core y con el teclado~~ (sin errores tras una corrección).
+- ~~Rubén entra como ADMIN~~ con contraseña y doble factor.
+- ~~Correo SMTP en producción~~ con Resend desde `boletin.vertexapp.org`: el correo de recuperación llegó (1 de diciembre).
 - ~~Construir las imágenes y comprobar que `web` y `worker` arrancan~~: corren en Easypanel desde el 1 de diciembre y `https://media.vertexapp.org/api/salud` responde `ok`.
 
 Falta:
-1. **Rubén entra como ADMIN** con el enlace de invitación que imprimió la semilla en los registros del `worker` en Easypanel: pone su contraseña y activa el doble factor.
-2. **Correo SMTP en producción.** Sin él no salen las alertas ni los correos de recuperación y de dispositivo nuevo.
-3. **Quedan sin prueba de punta a punta** (sí tienen prueba de lógica): la respuesta 301 del proxy y que una nota programada salga en ± 1 min con el worker y BullMQ corriendo. Se pueden comprobar a mano en producción programando una nota de prueba.
-4. **Aprobación de Rubén:** "Fase 1 cerrada".
+1. **Quedan sin prueba de punta a punta** (sí tienen prueba de lógica): la respuesta 301 del proxy y que una nota programada salga en ± 1 min con el worker y BullMQ corriendo. Se pueden comprobar a mano en producción programando una nota de prueba.
+2. **Aprobación de Rubén:** "Fase 1 cerrada".
