@@ -28,7 +28,8 @@ export type AccionAuditoria =
   | "nota.restaurada"
   | "ajuste.cambiado"
   | "seccion.cambiada"
-  | "media.subida";
+  | "media.subida"
+  | "media.editada";
 
 function limpiarDetalles(detalles?: Record<string, unknown>): Prisma.InputJsonValue | undefined {
   return detalles ? (quitarSecretos(detalles) as Prisma.InputJsonValue) : undefined;

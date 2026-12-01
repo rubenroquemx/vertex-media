@@ -9,14 +9,14 @@
 
 ## Pruebas automáticas
 
-**Corrieron y pasan: 152 de 152.**
+**Corrieron y pasan: 158 de 158.**
 
 - **Unitarias:** fechas en hora de CDMX, variables de entorno, slugs, cabeceras y CSP, cifrado, límites de solicitudes, CSRF, XSS, contraseñas, TOTP, sesiones, matriz completa de permisos, documento TipTap, checklist, URLs del cuerpo, imágenes, presencia, alertas e IA simulada.
 - **De integración:** contra PostgreSQL real, en una base temporal de `prisma dev`. Cubren 8 flujos de acceso y 10 flujos de notas.
 
-**De punta a punta (Playwright): 13 de 13 pasan.** Corrieron el 1 de diciembre contra la app local en modo desarrollo, con una base de `prisma dev` y Redis.
+**De punta a punta (Playwright): 14 de 14 pasan.** Corrieron el 1 de diciembre contra una construcción de producción local, con PostgreSQL 16 y Redis (D39).
 
-- `tests/e2e/flujo.spec.ts`: cabeceras de seguridad; un error de acceso no revela si el correo existe; el ADMIN entra con doble factor, crea, publica, corrige y retira una nota (410); el REDACTOR no ve Publicar y recibe 404 en las pantallas de administración.
+- `tests/e2e/flujo.spec.ts`: cabeceras de seguridad; un error de acceso no revela si el correo existe; el ADMIN entra con doble factor, crea, publica, corrige y retira una nota (410); programar una nota a una hora futura; crear y quitar etiquetas desde el editor; subir una foto al soltarla; el REDACTOR no ve Publicar, no crea etiquetas y recibe 404 en las pantallas de administración.
 - `tests/e2e/accesibilidad.spec.ts`: axe-core (WCAG 2.2 AA) sin errores en portada, `/correcciones`, entrar y recuperar, en escritorio y en móvil; en la nota pública; y en las 11 pantallas del panel (escritorio, notas, editor, historial, vista previa, usuarios, cuenta, etiquetas, secciones, bitácora y estado). Además, entrar solo con teclado (Tab y Enter), foco visible y "Saltar al contenido".
 - Lo que encontraron y se corrigió: el botón "Lista numerada" del editor mostraba "1. Lista", un texto que no forma parte de su nombre accesible (WCAG 2.5.3). Ahora dice "Numerada".
 

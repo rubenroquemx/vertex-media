@@ -40,7 +40,7 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   await entrar(page, E2E.admin.email, E2E.admin.password, true);
 
   await page.goto("/admin/notas");
-  await page.getByRole("button", { name: "Nueva nota" }).click();
+  await page.getByRole("button", { name: "Nueva nota", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/notas\/[0-9a-f-]{36}$/);
 
   await page.getByLabel("Titular").fill("El Congreso de Tabasco aprueba la reforma electoral");
@@ -54,16 +54,26 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   await page.getByLabel("Cobertura").selectOption("TABASCO");
   await page.getByLabel("Sección").selectOption({ label: "Congresos" });
   await page.getByLabel("Tipo de contenido").selectOption("INFORMACION");
-  await page.getByLabel("Congreso de Tabasco").check();
+  // Etiquetas: elegir una existente y crear una nueva desde el editor
+  await page.getByLabel("Agregar etiqueta").fill("congreso");
+  await page.getByRole("button", { name: "Congreso de Tabasco", exact: true }).click();
+  await page.getByLabel("Agregar etiqueta").fill("Reforma electoral");
+  await page.getByLabel("Agregar etiqueta").press("Enter");
+  await expect(page.getByRole("button", { name: "Quitar etiqueta Reforma electoral" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quitar etiqueta Congreso de Tabasco" })).toBeVisible();
+  // Se quita con su botón ×.
+  await page.getByRole("button", { name: "Quitar etiqueta Reforma electoral" }).click();
+  await expect(page.getByRole("button", { name: "Quitar etiqueta Reforma electoral" })).toHaveCount(0);
 
   // Imagen de 1600 px generada para la prueba
   const imagen = await sharp({ create: { width: 1600, height: 900, channels: 3, background: "#1f5662" } }).jpeg().toBuffer();
-  await page.getByText("Subir una imagen nueva").click();
-  await page.getByLabel("Archivo").setInputFiles({ name: "pleno.jpg", mimeType: "image/jpeg", buffer: imagen });
-  await page.getByLabel("Texto alternativo").fill("Pleno del Congreso de Tabasco durante la votación");
+  // La foto se sube al elegirla, sin botón; luego se llenan sus datos.
+  await page.getByLabel("Subir foto").setInputFiles({ name: "pleno.jpg", mimeType: "image/jpeg", buffer: imagen });
+  await expect(page.getByText("1600 × 900 px")).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel("Texto alternativo", { exact: true }).fill("Pleno del Congreso de Tabasco durante la votación");
   await page.getByLabel("Crédito").fill("Foto: Vertex");
-  await page.getByRole("button", { name: "Subir imagen" }).click();
-  await expect(page.getByText("1600 px").first()).toBeVisible();
+  await page.getByLabel("Crédito").press("Tab");
+  await expect(page.getByText("Datos de la foto guardados.")).toBeVisible();
 
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Guardado." })).toBeVisible();
@@ -110,13 +120,67 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   expect((await request.get(rutaNota)).status()).toBe(410);
 });
 
+test("ADMIN: programar una nota a una hora futura", async ({ page }) => {
+  await entrar(page, E2E.admin.email, E2E.admin.password, true);
+  await page.goto("/admin/notas");
+  await page.getByRole("button", { name: "Nueva nota", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/notas\/[0-9a-f-]{36}$/);
+
+  await page.getByLabel("Titular").fill("El Cabildo de Centro sesiona el viernes");
+  await page.getByLabel("Bajada").fill("Se discutirá el presupuesto municipal.");
+  await page.getByLabel("Qué pasó").fill("Se convocó a sesión.");
+  await page.getByLabel("Por qué importa").fill("Define el gasto del año.");
+  await page.getByLabel("Qué sigue").fill("La votación del viernes.");
+  await page.getByRole("textbox", { name: "Cuerpo de la nota" }).click();
+  await page.keyboard.type("El Cabildo sesionará el viernes para revisar el presupuesto.");
+  await page.getByLabel("Cobertura").selectOption("TABASCO");
+  await page.getByLabel("Sección").selectOption({ label: "Congresos" });
+  await page.getByLabel("Tipo de contenido").selectOption("INFORMACION");
+  await page.getByLabel("Agregar etiqueta").fill("Congreso de Tabasco");
+  await page.getByLabel("Agregar etiqueta").press("Enter");
+
+  // Reusar la foto que ya se subió en la prueba anterior.
+  await page.getByText("Usar una foto ya subida").click();
+  await page.getByRole("button", { name: /Usar foto: Pleno del Congreso/ }).click();
+  await expect(page.getByText("1600 × 900 px")).toBeVisible();
+
+  const enCinco = new Date(Date.now() + 5 * 60_000)
+    .toLocaleString("sv-SE", { timeZone: "America/Mexico_City" })
+    .slice(0, 16)
+    .replace(" ", "T");
+  await page.getByLabel("Programar para").fill(enCinco);
+  await page.getByRole("button", { name: "Programar", exact: true }).click();
+  await expect(page.getByText("Programada", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cancelar programación" })).toBeVisible();
+});
+
 test("REDACTOR: no ve Publicar ni las pantallas de administración", async ({ page }) => {
   await entrar(page, E2E.redactor.email, E2E.redactor.password, false);
   await page.goto("/admin/notas");
-  await page.getByRole("button", { name: "Nueva nota" }).click();
+  await page.getByRole("button", { name: "Nueva nota", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/notas\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("button", { name: "Enviar a revisión" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Publicar/ })).toHaveCount(0);
+
+  // Arrastrar y soltar una foto la sube sola.
+  const archivo = await page.evaluateHandle(async () => {
+    const lienzo = document.createElement("canvas");
+    lienzo.width = 1300;
+    lienzo.height = 700;
+    const blob = await new Promise<Blob>((r) => lienzo.toBlob((b) => r(b!), "image/png"));
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], "soltada.png", { type: "image/png" }));
+    return dt;
+  });
+  await page.getByText("Arrastra una foto aquí").dispatchEvent("drop", { dataTransfer: archivo });
+  await expect(page.getByText("1300 × 700 px")).toBeVisible({ timeout: 30_000 });
+
+  // El REDACTOR no crea etiquetas nuevas ni ve las pantallas de administración en el menú.
+  await page.getByLabel("Agregar etiqueta").fill("Tema inexistente");
+  await expect(page.getByRole("button", { name: /Crear etiqueta/ })).toHaveCount(0);
+  const menu = page.getByRole("navigation", { name: "Panel" });
+  await expect(menu.getByRole("link", { name: "Notas" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Usuarios" })).toHaveCount(0);
 
   for (const ruta of ["/admin/usuarios", "/admin/auditoria", "/admin/secciones", "/admin/estado"]) {
     const r = await page.goto(ruta);

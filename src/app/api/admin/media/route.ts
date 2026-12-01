@@ -5,7 +5,7 @@ import { origenPermitido, tokenCsrfValido } from "@/server/seguridad/csrf";
 import { LIMITES, revisarLimite } from "@/server/seguridad/limites";
 import { almacenRedis } from "@/server/redis";
 import { puede } from "@/server/permisos";
-import { esquemaDatosMedia, guardarImagen, urlVariante } from "@/server/media/servicio";
+import { esquemaDatosMediaBorrador, guardarImagen, urlVariante } from "@/server/media/servicio";
 import { ImagenRechazada, TAMANO_MAXIMO } from "@/server/media/procesar";
 
 /** Subida de imágenes del panel. Sesión, permiso, origen, token CSRF y límite de solicitudes. */
@@ -37,13 +37,18 @@ export async function POST(req: NextRequest) {
   if (!(archivo instanceof File)) return error("Elige una imagen.", 400);
   if (archivo.size > TAMANO_MAXIMO) return error("La imagen pesa más de 10 MB.", 413);
 
-  const datos = esquemaDatosMedia.safeParse({
-    alt: form.get("alt"),
-    credito: form.get("credito"),
-    pieDeFoto: form.get("pieDeFoto") ?? undefined,
-    origen: form.get("origen"),
-    licencia: form.get("licencia") ?? undefined,
-    urlOrigen: form.get("urlOrigen") ?? undefined,
+  // Se sube al soltar la foto; alt y crédito pueden llegar después (D37).
+  const opcional = (k: string) => {
+    const v = form.get(k);
+    return typeof v === "string" ? v : undefined;
+  };
+  const datos = esquemaDatosMediaBorrador.safeParse({
+    alt: opcional("alt"),
+    credito: opcional("credito"),
+    pieDeFoto: opcional("pieDeFoto"),
+    origen: opcional("origen") || undefined,
+    licencia: opcional("licencia"),
+    urlOrigen: opcional("urlOrigen"),
   });
   if (!datos.success) return error(datos.error.issues[0]?.message ?? "Revisa los datos de la imagen.", 400);
 
@@ -57,6 +62,7 @@ export async function POST(req: NextRequest) {
       ancho: media.ancho,
       alto: media.alto,
       url: urlVariante(media.variantes, 800),
+      pieDeFoto: media.pieDeFoto,
     });
   } catch (e) {
     if (e instanceof ImagenRechazada) return error(e.message, 415);

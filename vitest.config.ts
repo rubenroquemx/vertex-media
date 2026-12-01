@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import tsconfigPaths from "vite-tsconfig-paths";
 
@@ -10,7 +11,7 @@ export default defineConfig({
     fileParallelism: false,
     alias: {
       // "server-only" solo protege del bundle del navegador; en las pruebas no aplica.
-      "server-only": new URL("./tests/vacio.ts", import.meta.url).pathname,
+      "server-only": fileURLToPath(new URL("./tests/vacio.ts", import.meta.url)),
     },
     env: {
       TZ: "America/Mexico_City",

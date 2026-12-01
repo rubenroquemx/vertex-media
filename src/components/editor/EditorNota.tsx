@@ -7,11 +7,12 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { Aviso, Boton, Campo, Entrada, estilos } from "@/components/admin/ui";
 import { checklistAprobado, revisarChecklist, TITULAR_MAX, type PuntoChecklist } from "@/lib/notas/checklist";
 import { textoPlano, contarPalabras, type NodoTipTap } from "@/lib/notas/documento";
-import { cambiarEstado, guardarNota, latido } from "@/app/admin/(panel)/notas/acciones";
+import { cambiarEstado, crearEtiquetaDesdeNota, guardarNota, latido } from "@/app/admin/(panel)/notas/acciones";
 import { extensiones } from "./extensiones";
 import { BarraHerramientas, type BloqueInsertable } from "./BarraHerramientas";
 import { DialogoBloque } from "./DialogoBloque";
-import { SubirImagen } from "./SubirImagen";
+import { DatosImagen, ZonaSubida } from "./SubirImagen";
+import { SelectorEtiquetas, type EtiquetaOpcion } from "./SelectorEtiquetas";
 import type { MediaInfo, NotaEditor, OpcionesEditor, PermisosEditor } from "./tipos";
 import s from "./editor.module.css";
 
@@ -69,7 +70,7 @@ export function EditorNota({
   const [textoCorreccion, setTextoCorreccion] = useState("");
   const [fechaProgramar, setFechaProgramar] = useState(nota.programadaPara ?? "");
   const [motivoRetiro, setMotivoRetiro] = useState("");
-  const [filtroEtiquetas, setFiltroEtiquetas] = useState("");
+  const [etiquetas, setEtiquetas] = useState<EtiquetaOpcion[]>(opciones.etiquetas);
   const [checklistServidor, setChecklistServidor] = useState<PuntoChecklist[] | null>(null);
 
   const publicadaOProgramada = nota.estado === "PUBLICADA" || nota.estado === "PROGRAMADA";
@@ -223,9 +224,13 @@ export function EditorNota({
     editor.chain().focus().insertContent({ type: tipo, attrs }).run();
   }
 
-  const etiquetasVisibles = opciones.etiquetas.filter(
-    (t) => t.tipo !== "MUNICIPIO" && (!filtroEtiquetas || t.nombre.toLowerCase().includes(filtroEtiquetas.toLowerCase())),
-  );
+  async function crearEtiqueta(nombre: string): Promise<EtiquetaOpcion | { error: string }> {
+    const r = await crearEtiquetaDesdeNota({ csrf, nombre });
+    if (!r.ok) return { error: r.mensaje };
+    setEtiquetas((l) => (l.some((t) => t.id === r.etiqueta.id) ? l : [...l, r.etiqueta]));
+    return r.etiqueta;
+  }
+
   const palabras = contarPalabras(cuerpoTexto);
   const textoArea = (id: keyof Campos, etiqueta: string, ayuda: string, max: number) => (
     <Campo etiqueta={etiqueta} id={`f-${id}`} ayuda={ayuda}>
@@ -379,6 +384,12 @@ export function EditorNota({
               ) : null}
             </div>
 
+            {permisos.publicar && !aprobado && ["BORRADOR", "EN_REVISION", "PROGRAMADA", "RETIRADA"].includes(nota.estado) ? (
+              <p className={s.faltan} role="note">
+                Para publicar o programar falta: {checklist.filter((p) => p.bloquea && !p.ok).map((p) => p.texto.toLowerCase()).join("; ")}.
+              </p>
+            ) : null}
+
             {permisos.publicar && ["BORRADOR", "EN_REVISION", "PROGRAMADA"].includes(nota.estado) ? (
               <div className={s.programar}>
                 <Campo etiqueta="Programar para" id="f-programar" ayuda="Hora de Ciudad de México.">
@@ -512,29 +523,21 @@ export function EditorNota({
 
           <section className={s.panel}>
             <h2>Etiquetas</h2>
-            <Campo etiqueta="Buscar etiqueta" id="f-filtro-etiquetas">
-              <Entrada id="f-filtro-etiquetas" value={filtroEtiquetas} onChange={(e) => setFiltroEtiquetas(e.target.value)} />
-            </Campo>
-            <fieldset className={s.listaEtiquetas}>
-              <legend className="sr-only">Etiquetas de la nota</legend>
-              {etiquetasVisibles.length === 0 ? <p className={s.dato}>No hay etiquetas que coincidan.</p> : null}
-              {etiquetasVisibles.slice(0, 60).map((t) => (
-                <label key={t.id}>
-                  <input
-                    type="checkbox"
-                    checked={campos.tagIds.includes(t.id)}
-                    disabled={soloLectura}
-                    onChange={(e) =>
-                      cambiar("tagIds", e.target.checked ? [...campos.tagIds, t.id] : campos.tagIds.filter((x) => x !== t.id))
-                    }
-                  />{" "}
-                  {t.nombre}
-                </label>
-              ))}
-            </fieldset>
-            <p className={s.dato}>
-              <Link href="/admin/etiquetas">Administrar etiquetas</Link>
-            </p>
+            <SelectorEtiquetas
+              etiquetas={etiquetas}
+              seleccionadas={campos.tagIds}
+              alCambiar={(ids) => cambiar("tagIds", ids)}
+              puedeCrear={permisos.crearEtiquetas}
+              crear={crearEtiqueta}
+              deshabilitado={soloLectura}
+            />
+            {permisos.crearEtiquetas ? (
+              <p className={s.dato}>
+                <Link href="/admin/etiquetas" className={s.enlaceTactil}>
+                  Administrar etiquetas
+                </Link>
+              </p>
+            ) : null}
           </section>
 
           <section className={s.panel}>
@@ -544,39 +547,60 @@ export function EditorNota({
                 {/* eslint-disable-next-line @next/next/no-img-element -- variante propia */}
                 {campos.imagen.url ? <img src={campos.imagen.url} alt={campos.imagen.alt} /> : null}
                 <figcaption>
-                  {campos.imagen.alt} · {campos.imagen.credito} · {campos.imagen.ancho} px
+                  {campos.imagen.ancho} × {campos.imagen.alto} px
+                  {campos.imagen.ancho < 1200 ? " · necesita al menos 1200 px de ancho para publicar" : ""}
+                  {!soloLectura ? (
+                    <>
+                      {" · "}
+                      <button type="button" className={estilos.botonTexto} onClick={() => cambiar("imagen", null)}>
+                        Quitar
+                      </button>
+                    </>
+                  ) : null}
                 </figcaption>
               </figure>
-            ) : (
+            ) : soloLectura ? (
               <p className={s.dato}>Sin imagen.</p>
-            )}
-            {!soloLectura && imagenes.length > 0 ? (
-              <Campo etiqueta="Elegir de las recientes" id="f-imagen">
-                <select
-                  id="f-imagen"
-                  className={estilos.entrada}
-                  value={campos.imagen?.id ?? ""}
-                  onChange={(e) => cambiar("imagen", imagenes.find((i) => i.id === e.target.value) ?? null)}
-                >
-                  <option value="">Sin imagen</option>
-                  {imagenes.map((i) => (
-                    <option key={i.id} value={i.id}>
-                      {i.alt} ({i.ancho} px)
-                    </option>
-                  ))}
-                </select>
-              </Campo>
             ) : null}
             {!soloLectura ? (
-              <details>
-                <summary>Subir una imagen nueva</summary>
-                <SubirImagen
-                  csrf={csrf}
-                  alSubir={(m) => {
-                    setImagenes((l) => [m, ...l]);
-                    cambiar("imagen", m);
-                  }}
-                />
+              <ZonaSubida
+                csrf={csrf}
+                texto={campos.imagen ? "Arrastra otra foto para reemplazarla" : undefined}
+                alSubir={(m) => {
+                  setImagenes((l) => [m, ...l]);
+                  cambiar("imagen", m);
+                }}
+              />
+            ) : null}
+            {campos.imagen && !soloLectura ? (
+              <DatosImagen
+                key={campos.imagen.id}
+                csrf={csrf}
+                imagen={campos.imagen}
+                alCambiar={(m) => {
+                  setCampos((c) => ({ ...c, imagen: m }));
+                  setImagenes((l) => l.map((i) => (i.id === m.id ? m : i)));
+                }}
+              />
+            ) : null}
+            {!soloLectura && imagenes.length > 0 ? (
+              <details className={s.recientes}>
+                <summary>Usar una foto ya subida</summary>
+                <ul className={s.galeria}>
+                  {imagenes.slice(0, 12).map((i) => (
+                    <li key={i.id}>
+                      <button
+                        type="button"
+                        aria-pressed={campos.imagen?.id === i.id}
+                        aria-label={`Usar foto: ${i.alt || "sin texto alternativo"}`}
+                        onClick={() => cambiar("imagen", i)}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element -- variante propia */}
+                        {i.url ? <img src={i.url} alt="" /> : <span>{i.alt}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </details>
             ) : null}
           </section>

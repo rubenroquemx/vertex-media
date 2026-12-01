@@ -45,4 +45,6 @@ export interface PermisosEditor {
   editar: boolean;
   publicar: boolean;
   corregir: boolean;
+  /** Crear etiquetas nuevas desde el editor (EDITOR y ADMIN). */
+  crearEtiquetas: boolean;
 }

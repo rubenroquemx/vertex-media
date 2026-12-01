@@ -9,7 +9,9 @@ import { notas } from "@/server/notas";
 import { ErrorNota } from "@/server/notas/servicio";
 import { latido as registrarLatido } from "@/server/notas/presencia";
 import { kvRedis } from "@/server/redis";
-import { PermisoDenegado } from "@/server/permisos";
+import { exigir, PermisoDenegado } from "@/server/permisos";
+import { crearOReutilizarEtiqueta, nombreEtiqueta } from "@/server/etiquetas";
+import { actualizarDatosMedia, esquemaDatosMediaBorrador } from "@/server/media/servicio";
 import { desdeLocalCdmx } from "@/lib/fechas";
 import type { PuntoChecklist } from "@/lib/notas/checklist";
 
@@ -132,4 +134,42 @@ export async function restaurarVersion(formData: FormData) {
 export async function latido(entrada: { csrf: string; id: string }): Promise<string[]> {
   const s = await actor(entrada.csrf);
   return registrarLatido(kvRedis, id.parse(entrada.id), { id: s.usuario.id, nombre: s.usuario.nombre });
+}
+
+/** Crea una etiqueta de tema desde el editor, o reutiliza la que ya tiene ese nombre (EDITOR y ADMIN). */
+export async function crearEtiquetaDesdeNota(entrada: {
+  csrf: string;
+  nombre: string;
+}): Promise<Resultado<{ etiqueta: { id: string; nombre: string; tipo: string } }>> {
+  try {
+    const s = await actor(entrada.csrf);
+    exigir(s.usuario.rol, "etiquetas.administrar");
+    const nombre = nombreEtiqueta.safeParse(entrada.nombre);
+    if (!nombre.success) return { ok: false, mensaje: nombre.error.issues[0]?.message ?? "Nombre no válido." };
+    const t = await crearOReutilizarEtiqueta(nombre.data, "TEMA");
+    return { ok: true, etiqueta: { id: t.id, nombre: t.nombre, tipo: t.tipo } };
+  } catch (e) {
+    return fallo(e);
+  }
+}
+
+/** Guarda el texto alternativo, el crédito y el origen de una imagen ya subida. */
+export async function guardarDatosImagen(entrada: { csrf: string; id: string; datos: unknown }): Promise<Resultado> {
+  try {
+    const s = await actor(entrada.csrf);
+    exigir(s.usuario.rol, "nota.crear");
+    const datos = esquemaDatosMediaBorrador.safeParse(entrada.datos);
+    if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revisa los datos de la imagen." };
+    await actualizarDatosMedia(
+      { id: s.usuario.id, esEditor: s.usuario.rol === "EDITOR" || s.usuario.rol === "ADMIN" },
+      id.parse(entrada.id),
+      datos.data,
+    );
+    return { ok: true };
+  } catch (e) {
+    if (e instanceof Error && !(e instanceof z.ZodError) && !(e instanceof PermisoDenegado) && !(e instanceof ErrorNota)) {
+      return { ok: false, mensaje: e.message };
+    }
+    return fallo(e);
+  }
 }

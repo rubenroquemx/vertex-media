@@ -73,7 +73,7 @@ test.describe("panel", () => {
 
     // Editor, historial y vista previa de una nota nueva.
     await page.goto("/admin/notas");
-    await page.getByRole("button", { name: "Nueva nota" }).click();
+    await page.getByRole("button", { name: "Nueva nota", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/notas\/[0-9a-f-]{36}$/);
     const editor = page.url();
     expect(await fallasAxe(page), "editor").toEqual([]);

@@ -17,21 +17,26 @@
   left: 0.5rem;
 }
 
-.barra {
+/* Menú lateral al estilo de WordPress: fijo a la izquierda; en el celular, desplegable. */
+.lateral {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 15rem;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
-  padding: 0.5rem 1.25rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 0.75rem;
+  background: var(--ink);
+  color: var(--paper);
+  overflow-y: auto;
+  z-index: 5;
 }
 
 .marca {
   font-family: var(--font-serif);
   font-size: 1.3rem;
   font-weight: 700;
-  color: var(--ink);
+  color: inherit;
   text-decoration: none;
 }
 
@@ -39,46 +44,185 @@
   font-family: var(--font-sans);
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--ink-2);
   margin-left: 0.25rem;
+  opacity: 0.85;
 }
 
-.menu {
+.marcaLateral {
+  padding: 0 0.5rem;
+}
+
+.accionPrincipal button {
+  width: 100%;
+}
+
+.grupo ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grupoTitulo {
+  margin: 0.75rem 0 0.25rem;
+  padding: 0 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--line);
+}
+
+.grupo a {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.25rem;
-  flex: 1;
-}
-
-.menu a {
-  display: inline-flex;
   align-items: center;
+  gap: 0.6rem;
   min-height: var(--tap);
   padding: 0 0.6rem;
-  color: var(--ink);
-  text-decoration: none;
   border-radius: 6px;
+  color: var(--paper);
+  text-decoration: none;
+  font-size: 0.95rem;
 }
 
-.menu a:hover {
-  background: var(--surface);
+.grupo a:hover {
+  background: var(--ink-2);
 }
 
-.usuario {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
+.grupo a[aria-current="page"] {
+  background: var(--accent);
+  font-weight: 600;
 }
 
-.usuario a {
-  color: var(--ink-2);
+.grupo a:focus-visible,
+.cuenta:focus-visible,
+.salir:focus-visible,
+.botonMenu:focus-visible {
+  outline: 3px solid var(--paper);
+  outline-offset: 1px;
+}
+
+.icono {
+  width: 1.25rem;
+  text-align: center;
+  font-size: 1rem;
+}
+
+.pieLateral {
+  margin-top: auto;
+  display: grid;
+  gap: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink-2);
+}
+
+.cuenta {
+  display: grid;
+  min-height: var(--tap);
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.cuenta:hover {
+  background: var(--ink-2);
+}
+
+.cuentaNombre {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.cuentaRol {
+  font-size: 0.8rem;
+  color: var(--line);
+}
+
+.salir {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 0.6rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.salir:hover {
+  background: var(--ink-2);
+}
+
+.barraMovil {
+  display: none;
+}
+
+.botonMenu {
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 899px) {
+  .barraMovil {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .lateral {
+    top: 3.75rem;
+    width: min(17rem, 85vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s, visibility 0.2s;
+  }
+
+  .lateral[data-abierto="true"] {
+    transform: none;
+    visibility: visible;
+  }
+
+  .marcaLateral {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lateral {
+    transition: none;
+  }
 }
 
 .contenido {
-  max-width: 76rem;
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
+  margin-left: 15rem;
+  max-width: 80rem;
+  padding: 1.5rem 2rem 4rem;
+}
+
+.contenido:focus {
+  outline: none;
+}
+
+@media (max-width: 899px) {
+  .contenido {
+    margin-left: 0;
+    padding: 1.25rem 1rem 4rem;
+  }
 }
 
 .titulo {

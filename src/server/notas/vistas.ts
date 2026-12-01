@@ -68,6 +68,7 @@ export async function datosEditor(id: string, usuario: { id: string; rol: Rol })
     editar: puedeEditarNota(usuario, n),
     publicar: puede(usuario.rol, "nota.publicar"),
     corregir: puede(usuario.rol, "nota.corregir"),
+    crearEtiquetas: puede(usuario.rol, "etiquetas.administrar"),
   };
   return { nota, opciones, permisos, registro: n };
 }
