@@ -64,7 +64,7 @@
 ## Lo que falta para cerrar la fase
 
 Hecho:
-- ~~Correr las pruebas de punta a punta~~ (13 de 13).
+- ~~Correr las pruebas de punta a punta~~ (14 de 14).
 - ~~Revisar con axe-core y con el teclado~~ (sin errores tras una corrección).
 - ~~Rubén entra como ADMIN~~ con contraseña y doble factor.
 - ~~Correo SMTP en producción~~ con Resend desde `boletin.vertexapp.org`: el correo de recuperación llegó (1 de diciembre).
