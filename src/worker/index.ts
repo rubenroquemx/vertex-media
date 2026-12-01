@@ -1,0 +1,155 @@
+/**
+ * Worker de tareas en segundo plano (SPEC 3). Fase 1:
+ * - publicar las notas programadas cada minuto (SPEC 9);
+ * - revisar la salud del sitio, la base de datos y Redis cada minuto y avisar a los ADMIN (13.2);
+ * - avisar si hubo más de 20 inicios de sesión fallidos en una hora (13.1).
+ * Si el worker se cae, el portal sigue sirviendo notas.
+ */
+import { Queue, Worker } from "bullmq";
+import { Redis } from "ioredis";
+import nodemailer from "nodemailer";
+import { parseEnv } from "@/server/env";
+import { crearPrisma } from "@/server/prisma-cliente";
+import { crearServicioNotas } from "@/server/notas/servicio";
+import { revisarSalud, LLAVES_SALUD } from "@/server/salud";
+import { alertar, resolver, type CanalesAlerta } from "@/server/alertas";
+import type { Kv } from "@/server/kv";
+
+const env = parseEnv(process.env);
+const prisma = crearPrisma(env.DATABASE_URL);
+// BullMQ exige maxRetriesPerRequest: null en la conexión del worker.
+const conexion = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
+const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 3 });
+
+const kv: Kv = {
+  get: (k) => redis.get(k),
+  set: async (k, v, ttl) => void (await redis.set(k, v, "EX", ttl)),
+  setSiNoExiste: async (k, v, ttl) => (await redis.set(k, v, "EX", ttl, "NX")) === "OK",
+  del: async (k) => void (await redis.del(k)),
+  incr: async (k, ttl) => {
+    const v = await redis.incr(k);
+    if (v === 1) await redis.expire(k, ttl);
+    return v;
+  },
+};
+
+const transporte = nodemailer.createTransport({
+  host: env.SMTP_HOST,
+  port: env.SMTP_PORT,
+  secure: env.SMTP_SECURE,
+  auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+});
+
+const canales: CanalesAlerta = {
+  kv,
+  correosAdmin: async () =>
+    (await prisma.user.findMany({ where: { rol: "ADMIN", activo: true, deletedAt: null }, select: { email: true } })).map(
+      (u) => u.email,
+    ),
+  enviarCorreo: async (c) => {
+    try {
+      await transporte.sendMail({ from: env.SMTP_FROM, to: c.para, subject: c.asunto, text: c.texto });
+      return true;
+    } catch {
+      console.error("[worker] no se pudo enviar un correo de alerta");
+      return false;
+    }
+  },
+  telegram: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID ? { token: env.TELEGRAM_BOT_TOKEN, chatId: env.TELEGRAM_CHAT_ID } : undefined,
+};
+
+const auditar = async (e: { accion: string; entidad?: string; entidadId?: string; detalles?: Record<string, unknown> }) => {
+  await prisma.auditLog.create({
+    data: { accion: e.accion, entidad: e.entidad, entidadId: e.entidadId, detalles: e.detalles as object, canal: "SISTEMA" },
+  });
+};
+
+const notas = crearServicioNotas({ prisma, auditar });
+
+async function publicarProgramadas() {
+  const ids = await notas.publicarProgramadas();
+  await redis.set(LLAVES_SALUD.ultimaPublicacion, String(Date.now()));
+  if (ids.length) console.log(`[worker] publicadas ${ids.length} notas programadas`);
+  // Una programada que se quedó sin publicar más de 2 minutos es una falla (13.2).
+  const atrasadas = await prisma.article.count({
+    where: { estado: "PROGRAMADA", programadaPara: { lt: new Date(Date.now() - 2 * 60_000) }, deletedAt: null },
+  });
+  if (atrasadas > 0) {
+    await alertar(canales, "programadas", "Una nota programada no salió a su hora", `${atrasadas} nota(s) programada(s) siguen sin publicarse.`);
+  } else {
+    await resolver(canales, "programadas");
+  }
+}
+
+async function revisar() {
+  await redis.set(LLAVES_SALUD.latidoWorker, String(Date.now()));
+  const s = await revisarSalud(prisma, redis);
+  for (const [nombre, estado, asunto] of [
+    ["db", s.baseDeDatos, "La base de datos no responde o está lenta"],
+    ["redis", s.redis, "Redis no responde o está lento"],
+  ] as const) {
+    if (estado.ok) {
+      await redis.set(LLAVES_SALUD.ultimoEstado(nombre), String(Date.now()));
+      await resolver(canales, nombre);
+    } else {
+      await alertar(canales, nombre, asunto, `Tiempo de respuesta: ${estado.ms} ms.`);
+    }
+  }
+
+  // El sitio público: /api/salud debe responder en menos de 3 s.
+  const inicio = Date.now();
+  const sitioOk = await fetch(`${env.SITE_URL.replace(/\/$/, "")}/api/salud`, { signal: AbortSignal.timeout(3000) })
+    .then((r) => r.ok)
+    .catch(() => false);
+  if (sitioOk) {
+    await redis.set(LLAVES_SALUD.ultimoEstado("web"), String(Date.now()));
+    await resolver(canales, "web");
+  } else {
+    await alertar(canales, "web", "El sitio no responde", `/api/salud falló o tardó más de 3 s (${Date.now() - inicio} ms).`);
+  }
+
+  // Seguridad: más de 20 inicios de sesión fallidos en la última hora.
+  const fallidos = await prisma.auditLog.count({
+    where: { accion: "sesion.fallida", createdAt: { gte: new Date(Date.now() - 3600_000) } },
+  });
+  if (fallidos > 20) {
+    await alertar(canales, "login-fallidos", "Muchos inicios de sesión fallidos", `${fallidos} intentos fallidos en la última hora.`);
+  }
+
+  // Colas: más de 50 trabajos esperando.
+  const espera = await cola.getWaitingCount();
+  if (espera > 50) await alertar(canales, "colas", "Hay muchos trabajos en espera", `${espera} trabajos esperando.`);
+}
+
+const NOMBRE_COLA = "sistema";
+const cola = new Queue(NOMBRE_COLA, { connection: conexion });
+
+async function iniciar() {
+  // Tareas repetidas cada minuto (idempotentes por su id fijo).
+  await cola.upsertJobScheduler("publicar-programadas", { every: 60_000 }, { name: "publicar-programadas" });
+  await cola.upsertJobScheduler("revisar-salud", { every: 60_000 }, { name: "revisar-salud" });
+
+  const worker = new Worker(
+    NOMBRE_COLA,
+    async (job) => {
+      if (job.name === "publicar-programadas") return publicarProgramadas();
+      if (job.name === "revisar-salud") return revisar();
+    },
+    { connection: conexion, concurrency: 1 },
+  );
+  worker.on("failed", (job, err) => console.error(`[worker] falló ${job?.name}:`, err.message));
+  console.log("[worker] listo: notas programadas y salud cada minuto");
+
+  const cerrar = async () => {
+    await worker.close();
+    await cola.close();
+    await prisma.$disconnect();
+    redis.disconnect();
+    conexion.disconnect();
+    process.exit(0);
+  };
+  process.on("SIGTERM", cerrar);
+  process.on("SIGINT", cerrar);
+}
+
+void iniciar();
