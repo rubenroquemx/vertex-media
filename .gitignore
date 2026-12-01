@@ -1,0 +1,27 @@
+# Dependencias y compilados
+node_modules/
+.next/
+out/
+dist/
+src/generated/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secretos: nunca al repositorio
+.env
+.env.*
+!.env.example
+
+# Archivos subidos y respaldos
+storage/
+backups/
+
+# Pruebas
+coverage/
+playwright-report/
+test-results/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log

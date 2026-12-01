@@ -1,0 +1,30 @@
+# Decisiones
+
+Registro de lo que `SPEC.md` no dice o donde dos partes se contradicen. Formato: fecha · sección · qué se decidió · por qué.
+
+## Fase 1 (aprobadas por Rubén el 30 de noviembre de 2026 con el plan de `PLAN-FASE-1.md`)
+
+| # | Fecha | Sección | Decisión | Por qué |
+| --- | --- | --- | --- | --- |
+| D1 | 2026-11-30 | 2 | Versiones fijas: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Prisma 7.10.1, Zod 4.6.7, Vitest 5.1.2, Playwright 1.65.1, `@types/node` 24. | Prisma marca como "latest" una 8.0 RC (no estable). TypeScript 7 es el compilador nuevo y Next.js aún no lo declara compatible. Los tipos de Node siguen la versión 24 del runtime. |
+| D2 | 2026-11-30 | 2 | Variables de entorno: `DATABASE_URL`, `DATABASE_URL_MIGRATE`, `REDIS_URL`, `SESSION_SECRET`, `ENCRYPTION_KEY`, `ANTHROPIC_API_KEY`, `AI_MODEL_WRITER`, `AI_MODEL_LIGHT`, `AI_MONTHLY_BUDGET_USD`, `SITE_URL`, `STORAGE_PATH`, `SMTP_*`, `TZ`, `APP_TIMEZONE`, `ADMIN_EMAIL`. Opcionales: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `SENTRY_DSN`. | La línea de la sección 2 se rompió al exportar. Se agregan las que piden 13.1, 13.2 y el arranque del ADMIN. |
+| D3 | 2026-11-30 | 4 | En la Fase 1 se crean las tablas de la sección 4, las de apoyo y las de seguridad. Los campos y tablas de secciones posteriores se agregan con su propia migración en la fase que los usa. | No cargar el modelo con campos que nadie llena todavía. |
+| D4 | 2026-11-30 | 4, 10.4 | "Por qué importa" y "Por qué te importa" son un solo campo, `porQueImporta`. | 10.4 lo describe como el mismo campo con otro nombre visible. |
+| D5 | 2026-11-30 | 4, 10 | Los 17 municipios se siembran como `Tag` tipo `MUNICIPIO`, y `Article.municipio` apunta a esa etiqueta. Las secciones viven en la tabla `Section`, editable por el ADMIN y sembrada con Congresos, Elecciones 2027, Verificamos, Opinión y Datos. Los slugs `nacional`, `tabasco`, `buscar`, `tema`, `autor`, `admin`, `api`, `correcciones`, `historias`, `pregunta`, `promesas`, `replica` y los de páginas fijas quedan reservados y no pueden ser sección. | Una sola fuente para municipio y etiqueta, y evitar que `/[seccion]` choque con otras rutas. |
+| D6 | 2026-11-30 | 9, 12.2 | Cambiar la sección de una nota publicada cambia su URL y crea una redirección 301, igual que cambiar el slug. | La URL es `/[seccion]/[slug]`. |
+| D7 | 2026-11-30 | 2, 13.1 | Mailpit como quinto servicio de Docker Compose, **solo en desarrollo** (perfil `dev`). En producción se usan las variables `SMTP_*`. | La Fase 1 ya manda correos (invitaciones, recuperación, dispositivo nuevo, alertas) y el SMTP real llega en la Fase 3. |
+| D8 | 2026-11-30 | 9, 12 | En la Fase 1 el punto "SEO completo" del checklist se muestra como "pendiente (fase 3)" y no bloquea. La imagen sí exige desde ya alt, crédito, origen y 1200 px de ancho. | El SEO se construye en las fases 3 y 5. |
+| D9 | 2026-11-30 | 15, 16 | Páginas públicas mínimas y sin diseño (nota y `/correcciones`) en la Fase 1. | Hacen falta para probar programar, el 410 y las correcciones públicas. Se reemplazan en la Fase 2. |
+| D10 | 2026-11-30 | 13.1 | El ADMIN inicial se crea en la semilla con `ADMIN_EMAIL`, sin contraseña. La semilla imprime en la consola un enlace de invitación de un solo uso para poner contraseña y activar el doble factor. | No hay registro público ni contraseñas en el repositorio. |
+| D11 | 2026-11-30 | 2, 11 | Estilos con CSS Modules y `tokens.css`, sin Tailwind. | Una dependencia menos; los colores salen solo de los tokens. |
+| D12 | 2026-11-30 | 13.1 | Lista local de unas 10,000 contraseñas comunes en el repositorio, sin servicios externos. | La sección 13.1 pide una lista local. |
+| D13 | 2026-11-30 | 4 | El enum `AiJob.tipo` lleva los valores de la sección 4. `BLOQUES` y los de 10.4 se agregan en la Fase 5. | Igual que D3. |
+| D14 | 2026-11-30 | 10.4, 12.6 | En la Fase 2 la barra "Cómo lo cuentan los medios" y la imagen de la nota de origen van solo en versión manual. La automática llega con las fases 4 y 5. | Dependen del recolector (Fase 4). |
+| D15 | 2026-11-30 | 16 | El nombre público del medio es un ajuste (`Setting`) editable desde el panel; por ahora "Vertex". | Rubén aún no decide entre "Vertex" y "Vertex Noticias". |
+| D16 | 2026-11-30 | 2 | Fuentes Inter y Source Serif 4 autoalojadas desde los paquetes `@fontsource-variable` (no `next/font/google`). | `next/font/google` descarga de Google al construir; así la construcción no depende de la red. |
+
+## Avisos para Rubén
+
+| # | Fecha | Sección | Asunto | Propuesta |
+| --- | --- | --- | --- | --- |
+| A1 | 2026-11-30 | 12.4, 13.1 | **CSP con nonce contra páginas cacheadas (ISR).** Según la documentación de Next.js 16, una CSP con nonce obliga a generar cada página en cada visita: desactiva ISR y el caché. La sección 13.1 pide nonce y la 12.4 pide ISR. | Fase 1: nonce en todo (aún no hay portal con tráfico). En la Fase 2, para el portal público, usar la alternativa de Next.js con hashes de integridad (SRI) y mantener el nonce en `/admin`. Se decide al iniciar la Fase 2. |

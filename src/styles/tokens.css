@@ -1,0 +1,41 @@
+/*
+ * Sistema de diseño · paleta "papel, tinta y petróleo" (SPEC sección 11).
+ * Ningún componente usa colores fuera de esta lista.
+ */
+:root {
+  --paper: #fafaf7;
+  --ink: #1a1d21;
+  --ink-2: #4a5058;
+  --accent: #1f5662;
+  --accent-tint: #e3eef0;
+  --surface: #f0f1ec;
+  --line: #dcddd8;
+  --signal: #b42318;
+  --opinion-bg: #f3ecdd;
+  --opinion-ink: #5c4419;
+  --check-true: #1f5662;
+  --check-mislead: #7a4f00;
+  --check-false: #9b1c14;
+
+  --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --body-size: 19px;
+  --body-line: 1.6;
+  --measure: 70ch;
+  --min-text: 12px;
+  --tap: 44px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --body-size: 18px;
+  }
+}
+
+/* Modo oscuro: tokens preparados, se activa en una fase posterior (SPEC 11). */
+:root[data-theme="dark"] {
+  --paper: #121518;
+  --ink: #e6e8ea;
+  --accent: #7fb3bf;
+}
