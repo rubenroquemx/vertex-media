@@ -1,0 +1,91 @@
+# Portal Vertex · despliegue en Easypanel (servicio de tipo Compose desde GitHub).
+#
+# Diferencias con docker-compose.yml:
+# - Ningún puerto se publica en el servidor: el dominio noticias.vertexapp.org se asigna en
+#   Easypanel al servicio `web`, puerto 3000 (Easypanel pone el HTTPS).
+# - Sin Mailpit: en producción se usan las variables SMTP_*.
+# Las variables van en la pestaña "Environment" del servicio en Easypanel (Easypanel las guarda en .env).
+
+x-zona: &zona
+  TZ: America/Mexico_City
+  APP_TIMEZONE: America/Mexico_City
+
+x-app: &app
+  env_file: .env
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  volumes:
+    - storage:/app/storage
+
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      <<: *zona
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Falta APP_DB_PASSWORD}
+      MIGRATE_DB_PASSWORD: ${MIGRATE_DB_PASSWORD:?Falta MIGRATE_DB_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./docker/db/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vertex"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-bookworm
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    environment:
+      <<: *zona
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    <<: *app
+    build:
+      context: .
+      target: web
+    environment:
+      <<: *zona
+      DATABASE_URL: postgresql://vertex_app:${APP_DB_PASSWORD}@db:5432/vertex
+      REDIS_URL: redis://redis:6379
+      STORAGE_PATH: /app/storage
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  worker:
+    <<: *app
+    build:
+      context: .
+      target: worker
+    environment:
+      <<: *zona
+      DATABASE_URL: postgresql://vertex_app:${APP_DB_PASSWORD}@db:5432/vertex
+      DATABASE_URL_MIGRATE: postgresql://vertex_migrate:${MIGRATE_DB_PASSWORD}@db:5432/vertex
+      REDIS_URL: redis://redis:6379
+      STORAGE_PATH: /app/storage
+
+volumes:
+  db:
+  redis:
+  storage:

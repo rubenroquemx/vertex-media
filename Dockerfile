@@ -27,8 +27,12 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json /app/tsconfig.json /app/prisma.config.ts ./
 COPY --from=build /app/prisma ./prisma
 COPY --from=build /app/src ./src
+# Carpeta de archivos subidos con dueño node (el volumen hereda el permiso).
+RUN mkdir -p /app/storage && chown node:node /app/storage
 USER node
-CMD ["npm", "run", "worker"]
+# Al arrancar: aplica migraciones pendientes y la semilla (no duplica; mientras el ADMIN no tenga
+# contraseña, imprime su enlace de invitación en los registros). Luego inicia el worker.
+CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts && npm run worker"]
 
 # --- Web: salida standalone de Next.js ---
 FROM base AS web
@@ -37,6 +41,7 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
+RUN mkdir -p /app/storage && chown node:node /app/storage
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
