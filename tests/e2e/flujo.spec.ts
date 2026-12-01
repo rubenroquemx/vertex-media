@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { TOTP, Secret } from "otpauth";
+import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { E2E } from "./preparar";
+import { entrar, fallasAxe } from "./ayuda";
 
 /**
  * Flujo completo de la Fase 1 (SPEC 15): entrar con doble factor → crear nota → enviar a revisión →
@@ -9,25 +9,10 @@ import { E2E } from "./preparar";
  * Requiere la app corriendo con Redis y una base de pruebas preparada (ver CLAUDE.md).
  */
 
-test.describe.configure({ mode: "serial" });
+test.describe.configure({ mode: "serial", timeout: 120_000 });
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "escritorio", "El flujo completo corre en escritorio");
 });
-
-const totp = new TOTP({ secret: Secret.fromBase32(E2E.totp), digits: 6, period: 30, algorithm: "SHA1" });
-
-async function entrar(page: Page, email: string, password: string, conTotp: boolean) {
-  await page.goto("/admin/entrar");
-  await page.getByLabel("Correo").fill(email);
-  await page.getByLabel("Contraseña").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  if (conTotp) {
-    await expect(page).toHaveURL(/\/admin\/entrar\/verificar/);
-    await page.getByLabel("Código de verificación").fill(totp.generate());
-    await page.getByRole("button", { name: "Verificar" }).click();
-  }
-  await expect(page).toHaveURL(/\/admin$/);
-}
 
 let rutaNota = "";
 
@@ -48,7 +33,7 @@ test("un error de acceso no revela si el correo existe", async ({ page }) => {
   await page.getByLabel("Correo").fill("nadie@vertex.test");
   await page.getByLabel("Contraseña").fill("lo que sea de prueba");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("alert")).toContainText("Correo o contraseña incorrectos");
+  await expect(page.getByRole("alert").filter({ hasText: "Correo o contraseña incorrectos" })).toBeVisible();
 });
 
 test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, request }) => {
@@ -97,6 +82,12 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   const publica = await request.get(rutaNota);
   expect(publica.status()).toBe(200);
   expect(await publica.text()).toContain("El Congreso de Tabasco aprueba la reforma electoral");
+
+  // La nota pública sin errores de accesibilidad (SPEC 15)
+  const vista = await page.context().newPage();
+  await vista.goto(rutaNota);
+  expect(await fallasAxe(vista)).toEqual([]);
+  await vista.close();
 
   // Corrección pública
   await page.getByLabel("Bajada").fill("La votación fue de 24 a 11 en el pleno.");

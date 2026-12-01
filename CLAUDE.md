@@ -30,7 +30,7 @@ Requisitos: Node 24, Docker Desktop. Copia `.env.example` a `.env` y llena las c
 | Worker en desarrollo | `npm run worker:dev` |
 | Correos de desarrollo | http://localhost:8025 (Mailpit) |
 | Pruebas unitarias e integración | `npm test` (las de integración necesitan `TEST_DATABASE_URL` apuntando a una base de pruebas migrada; sin ella se omiten) |
-| Pruebas de punta a punta | con la app corriendo: `E2E_DATABASE_URL=<base de pruebas> npm run test:e2e` |
+| Pruebas de punta a punta y accesibilidad (axe) | con la app corriendo: `E2E_DATABASE_URL=<base de pruebas> npm run test:e2e` · la primera vez: `npx playwright install chromium` · si se repiten seguidas, vacía el Redis de pruebas (límite de intentos de acceso, D35) |
 | Tipos y estilo | `npm run typecheck` · `npm run lint` |
 | Construir para producción | `npm run build` · todo en contenedores: `docker compose up -d --build` |
 | Migrar y sembrar en contenedores | `docker compose run --rm worker npm run db:deploy` · `docker compose run --rm worker npm run db:seed` |

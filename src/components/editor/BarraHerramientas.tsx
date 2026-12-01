@@ -53,7 +53,7 @@ export function BarraHerramientas({
       {boton("Cursiva", estado.cursiva, () => c().toggleItalic().run(), "I")}
       {boton("Enlace", estado.enlace, () => alInsertar("enlace"), "🔗")}
       {boton("Lista", estado.lista, () => c().toggleBulletList().run(), "• Lista")}
-      {boton("Lista numerada", estado.numerada, () => c().toggleOrderedList().run(), "1. Lista")}
+      {boton("Lista numerada", estado.numerada, () => c().toggleOrderedList().run(), "Numerada")}
       {boton("Cita destacada", estado.cita, () => c().toggleNode("citaDestacada", "paragraph").run(), "❝ Cita")}
       <span className={s.separador} aria-hidden="true" />
       {boton("Insertar imagen", false, () => alInsertar("imagen"), "Imagen")}
