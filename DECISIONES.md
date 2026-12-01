@@ -21,6 +21,12 @@ Registro de lo que `SPEC.md` no dice o donde dos partes se contradicen. Formato:
 | D13 | 2026-11-30 | 4 | El enum `AiJob.tipo` lleva los valores de la sección 4. `BLOQUES` y los de 10.4 se agregan en la Fase 5. | Igual que D3. |
 | D14 | 2026-11-30 | 10.4, 12.6 | En la Fase 2 la barra "Cómo lo cuentan los medios" y la imagen de la nota de origen van solo en versión manual. La automática llega con las fases 4 y 5. | Dependen del recolector (Fase 4). |
 | D15 | 2026-11-30 | 16 | El nombre público del medio es un ajuste (`Setting`) editable desde el panel; por ahora "Vertex". | Rubén aún no decide entre "Vertex" y "Vertex Noticias". |
+| D17 | 2026-11-30 | 2 | El worker corre en producción con `tsx` sobre el código TypeScript, en el destino `worker` del mismo `Dockerfile`. Ese destino también sirve para migrar y sembrar. | Evita un segundo paso de compilación solo para el worker. |
+| D18 | 2026-11-30 | 13.1 | Se fuerza `effect@3.22.5` con `overrides` en `package.json`. | Prisma 7.10.1 trae `effect@3.20.0`, con una vulnerabilidad alta (ReDoS). Con el ajuste, `npm audit` queda en 0. Quitar el ajuste cuando Prisma lo actualice. |
+| D19 | 2026-11-30 | 4, 12.6 | `Media` lleva desde la Fase 1 `origen`, `licencia` y `urlOrigen`. | D8 exige origen de la imagen para publicar. |
+| D20 | 2026-11-30 | 4, 13.1 | `AuditLog` no lleva `updatedAt` ni `deletedAt`. La migración quita al usuario de la app los permisos de modificar y borrar en esa tabla. | Es una bitácora que no se puede editar. |
+| D21 | 2026-11-30 | 13.1 | El usuario de migraciones (`vertex_migrate`) tiene permiso `CREATEDB`. El usuario de la app no. | `prisma migrate dev` necesita crear una base temporal para comparar. |
+| D22 | 2026-11-30 | 4 | Búsqueda de texto completo con una configuración propia `es_sin_acentos` (español + `unaccent`). Es una columna generada `busqueda` con pesos: titular A, bajada B y cuerpo C. | Que "eleccion" encuentre "elección" y "presupuestos" encuentre "presupuesto". |
 | D16 | 2026-11-30 | 2 | Fuentes Inter y Source Serif 4 autoalojadas desde los paquetes `@fontsource-variable` (no `next/font/google`). | `next/font/google` descarga de Google al construir; así la construcción no depende de la red. |
 
 ## Avisos para Rubén

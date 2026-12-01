@@ -1,0 +1,109 @@
+# Portal Vertex · servicios: web, worker, db, redis (+ mailpit solo con el perfil "dev").
+#
+# Desarrollo en tu computadora (recomendado):
+#   docker compose --profile dev up -d db redis mailpit
+#   npm run dev        # panel y portal en http://localhost:3000
+#   npm run worker:dev # tareas en segundo plano
+#
+# Todo en contenedores (como en producción):
+#   docker compose up -d --build
+
+name: portal-vertex
+
+x-zona: &zona
+  TZ: America/Mexico_City
+  APP_TIMEZONE: America/Mexico_City
+
+x-app: &app
+  env_file: .env
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  volumes:
+    - storage:/app/storage
+
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      <<: *zona
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Falta APP_DB_PASSWORD en .env}
+      MIGRATE_DB_PASSWORD: ${MIGRATE_DB_PASSWORD:?Falta MIGRATE_DB_PASSWORD en .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./docker/db/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d vertex"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-bookworm
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    environment:
+      <<: *zona
+    volumes:
+      - redis:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    <<: *app
+    build:
+      context: .
+      target: web
+    environment:
+      <<: *zona
+      DATABASE_URL: postgresql://vertex_app:${APP_DB_PASSWORD}@db:5432/vertex
+      REDIS_URL: redis://redis:6379
+      STORAGE_PATH: /app/storage
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    build:
+      context: .
+      target: worker
+    environment:
+      <<: *zona
+      DATABASE_URL: postgresql://vertex_app:${APP_DB_PASSWORD}@db:5432/vertex
+      DATABASE_URL_MIGRATE: postgresql://vertex_migrate:${MIGRATE_DB_PASSWORD}@db:5432/vertex
+      REDIS_URL: redis://redis:6379
+      STORAGE_PATH: /app/storage
+
+  # Solo desarrollo: atrapa los correos. Bandeja en http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["dev"]
+    restart: unless-stopped
+    environment:
+      <<: *zona
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  db:
+  redis:
+  storage:

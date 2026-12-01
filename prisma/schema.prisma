@@ -1,0 +1,574 @@
+// Modelo de datos del portal Vertex · Fase 1 (SPEC sección 4, tablas de apoyo y seguridad de 13.1).
+// Las tablas de módulos posteriores se agregan en su fase (DECISIONES D3).
+// Fechas en UTC (timestamptz); la app las muestra en hora de Ciudad de México.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────── Enumeraciones ───────────────────────────────
+
+enum Rol {
+  ADMIN
+  EDITOR
+  REDACTOR
+}
+
+enum Cobertura {
+  NACIONAL
+  TABASCO
+}
+
+enum TipoFuente {
+  GOOGLE_NEWS_QUERY
+  RSS
+}
+
+enum EstadoFeedItem {
+  NUEVO
+  DESCARTADO
+  USADO
+}
+
+enum TipoNota {
+  INFORMACION
+  ANALISIS
+  OPINION
+  VERIFICACION
+}
+
+enum EstadoNota {
+  BORRADOR
+  EN_REVISION
+  PROGRAMADA
+  PUBLICADA
+  RETIRADA
+}
+
+enum OrigenNota {
+  MANUAL
+  ASISTIDA_FUENTES
+  CUESTIONARIO
+}
+
+enum TipoAiJob {
+  DESDE_FUENTES
+  CUESTIONARIO
+  TITULARES
+  RESUMEN
+  SEO
+  HECHOS
+  HISTORIA
+  PREGUNTA
+  RETROALIMENTACION
+}
+
+enum EstadoAiJob {
+  PENDIENTE
+  EN_PROCESO
+  COMPLETADO
+  ERROR
+}
+
+enum TipoTag {
+  TEMA
+  PERSONA
+  INSTITUCION
+  MUNICIPIO
+}
+
+// 12.6. Se adelanta a la Fase 1 porque el checklist exige origen de la imagen (DECISIONES D8).
+enum OrigenMedia {
+  PROPIA
+  OFICIAL
+  COMMONS
+  AGENCIA
+  TERCERO
+  TARJETA
+  IA_ILUSTRACION
+}
+
+enum CanalAuditoria {
+  PANEL
+  MCP
+  SISTEMA
+}
+
+// ─────────────────────────────── Usuarios ───────────────────────────────
+
+model User {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  nombre             String
+  slug               String    @unique
+  email              String    @unique
+  passwordHash       String?
+  passwordCambiadaEn DateTime? @db.Timestamptz(3)
+  rol                Rol
+  // Secreto TOTP cifrado con AES-256-GCM (ENCRYPTION_KEY).
+  totpSecret         String?
+  totpActivadoEn     DateTime? @db.Timestamptz(3)
+  activo             Boolean   @default(true)
+  // Firma de autor
+  fotoId             String?   @db.Uuid
+  foto               Media?    @relation("FotoAutor", fields: [fotoId], references: [id], onDelete: SetNull)
+  bio                String?   @db.VarChar(300)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  notasAutor          Article[]            @relation("AutorNota")
+  notasEditor         Article[]            @relation("EditorNota")
+  revisiones          ArticleRevision[]
+  aiJobs              AiJob[]
+  sesiones            Session[]
+  dispositivos        TrustedDevice[]
+  codigosRecuperacion RecoveryCode[]
+  tokensRecuperacion  PasswordResetToken[]
+  invitaciones        Invitation[]         @relation("InvitacionUsuario")
+  invitacionesHechas  Invitation[]         @relation("InvitacionCreador")
+  auditoria           AuditLog[]
+  mediaSubida         Media[]              @relation("MediaSubidaPor")
+}
+
+// ─────────────────────────────── Recolector (se usa desde la Fase 4) ───────────────────────────────
+
+model Source {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  nombre         String
+  tipo           TipoFuente
+  url            String?
+  consulta       String?
+  cobertura      Cobertura
+  activo         Boolean    @default(true)
+  cadaMinutos    Int        @default(10)
+  ultimaLectura  DateTime?  @db.Timestamptz(3)
+  ultimoError    String?
+  fallosSeguidos Int        @default(0)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  items FeedItem[]
+}
+
+model FeedItem {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  sourceId         String         @db.Uuid
+  source           Source         @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  titular          String
+  resumen          String?
+  url              String
+  medio            String
+  fechaPublicacion DateTime?      @db.Timestamptz(3)
+  hashUrl          String         @unique
+  hashTitular      String
+  clusterId        String?        @db.Uuid
+  cluster          Cluster?       @relation(fields: [clusterId], references: [id], onDelete: SetNull)
+  estado           EstadoFeedItem @default(NUEVO)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  fuentesDeNotas ArticleSource[]
+
+  @@index([hashTitular])
+  @@index([clusterId])
+  @@index([estado, createdAt])
+}
+
+model Cluster {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  tituloTema String
+  cobertura  Cobertura
+  primeraVez DateTime  @db.Timestamptz(3)
+  ultimaVez  DateTime  @db.Timestamptz(3)
+  numItems   Int       @default(0)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  items FeedItem[]
+}
+
+// ─────────────────────────────── Notas ───────────────────────────────
+
+model Section {
+  id     String  @id @default(uuid(7)) @db.Uuid
+  nombre String
+  slug   String  @unique
+  orden  Int     @default(0)
+  activa Boolean @default(true)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  notas Article[]
+}
+
+model Article {
+  id             String                   @id @default(uuid(7)) @db.Uuid
+  titular        String                   @db.VarChar(200)
+  slug           String                   @unique
+  bajada         String?
+  // Documento TipTap (JSON validado) y su texto plano para búsqueda y conteo de palabras.
+  cuerpo         Json                     @default("{\"type\":\"doc\",\"content\":[]}")
+  cuerpoTexto    String                   @default("")
+  quePaso        String?
+  porQueImporta  String?
+  queSigue       String?
+  cobertura      Cobertura?
+  // Etiqueta tipo MUNICIPIO (DECISIONES D5)
+  municipioId    String?                  @db.Uuid
+  municipio      Tag?                     @relation("MunicipioNota", fields: [municipioId], references: [id], onDelete: SetNull)
+  seccionId      String?                  @db.Uuid
+  seccion        Section?                 @relation(fields: [seccionId], references: [id], onDelete: Restrict)
+  tipo           TipoNota?
+  estado         EstadoNota               @default(BORRADOR)
+  autorId        String                   @db.Uuid
+  autor          User                     @relation("AutorNota", fields: [autorId], references: [id], onDelete: Restrict)
+  editorId       String?                  @db.Uuid
+  editor         User?                    @relation("EditorNota", fields: [editorId], references: [id], onDelete: SetNull)
+  imagenId       String?                  @db.Uuid
+  imagen         Media?                   @relation("ImagenNota", fields: [imagenId], references: [id], onDelete: SetNull)
+  publicadaEn    DateTime?                @db.Timestamptz(3)
+  actualizadaEn  DateTime?                @db.Timestamptz(3)
+  programadaPara DateTime?                @db.Timestamptz(3)
+  retiradaEn     DateTime?                @db.Timestamptz(3)
+  motivoRetiro   String?
+  tiempoLectura  Int                      @default(0)
+  origen         OrigenNota               @default(MANUAL)
+  iaUsada        Boolean                  @default(false)
+  // Se incrementa en cada guardado; evita que un autoguardado pise la edición de otra persona.
+  version        Int                      @default(1)
+  // Búsqueda de texto completo en español: columna generada en la migración (no la escribe la app).
+  // El dbgenerated replica la expresión GENERATED de la migración para que Prisma no vea diferencias.
+  busqueda       Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('es_sin_acentos'::regconfig, (COALESCE(titular, ''::character varying))::text), 'A'::\"char\") || setweight(to_tsvector('es_sin_acentos'::regconfig, COALESCE(bajada, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('es_sin_acentos'::regconfig, COALESCE(\"cuerpoTexto\", ''::text)), 'C'::\"char\"))"))
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  tags       Tag[]             @relation("TagsNota")
+  revisiones ArticleRevision[]
+  fuentes    ArticleSource[]
+  aiJobs     AiJob[]
+  polls      Poll[]
+  feedback   ArticleFeedback[]
+
+  @@index([estado, publicadaEn])
+  @@index([estado, programadaPara])
+  @@index([autorId, estado])
+  @@index([busqueda], type: Gin)
+}
+
+model ArticleRevision {
+  id                  String  @id @default(uuid(7)) @db.Uuid
+  articleId           String  @db.Uuid
+  article             Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  numero              Int
+  snapshot            Json
+  userId              String? @db.Uuid
+  user                User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  motivo              String
+  esCorreccionPublica Boolean @default(false)
+  // Texto público de la corrección ("Ver cambios" y /correcciones)
+  textoCorreccion     String?
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@unique([articleId, numero])
+  @@index([esCorreccionPublica, createdAt])
+}
+
+model ArticleSource {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  articleId     String    @db.Uuid
+  article       Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  feedItemId    String?   @db.Uuid
+  feedItem      FeedItem? @relation(fields: [feedItemId], references: [id], onDelete: SetNull)
+  url           String
+  medio         String
+  queDatoAporta String?
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([articleId])
+}
+
+model AiJob {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  tipo          TipoAiJob
+  entrada       Json
+  salida        Json?
+  modelo        String
+  tokensEntrada Int         @default(0)
+  tokensSalida  Int         @default(0)
+  costoEstimado Decimal     @default(0) @db.Decimal(10, 6)
+  estado        EstadoAiJob @default(PENDIENTE)
+  error         String?
+  userId        String?     @db.Uuid
+  user          User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  articleId     String?     @db.Uuid
+  article       Article?    @relation(fields: [articleId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([createdAt])
+}
+
+model Tag {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  nombre      String
+  slug        String  @unique
+  tipo        TipoTag
+  descripcion String?
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  notas          Article[] @relation("TagsNota")
+  notasMunicipio Article[] @relation("MunicipioNota")
+
+  @@index([tipo])
+}
+
+model Media {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  // Nombre aleatorio en STORAGE_PATH (13.1)
+  archivo     String      @unique
+  alt         String
+  credito     String
+  pieDeFoto   String?
+  ancho       Int
+  alto        Int
+  // Rutas de las variantes WebP/AVIF por tamaño
+  variantes   Json        @default("[]")
+  origen      OrigenMedia
+  licencia    String?
+  urlOrigen   String?
+  subidaPorId String?     @db.Uuid
+  subidaPor   User?       @relation("MediaSubidaPor", fields: [subidaPorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  notas   Article[] @relation("ImagenNota")
+  autores User[]    @relation("FotoAutor")
+}
+
+model Subscriber {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  email      String      @unique
+  coberturas Cobertura[]
+  confirmado Boolean     @default(false)
+  tokenBaja  String      @unique
+  fechaAlta  DateTime    @default(now()) @db.Timestamptz(3)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+}
+
+// ─────────────────────────────── Tablas de apoyo ───────────────────────────────
+
+model Page {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  slug      String  @unique
+  titulo    String
+  cuerpo    Json    @default("{\"type\":\"doc\",\"content\":[]}")
+  publicada Boolean @default(false)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+}
+
+model GlossaryTerm {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  termino    String  @unique
+  definicion String  @db.VarChar(400)
+  enlace     String?
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+}
+
+model Redirect {
+  id      String @id @default(uuid(7)) @db.Uuid
+  origen  String @unique
+  destino String
+  codigo  Int    @default(301)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+}
+
+model Poll {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  articleId String  @db.Uuid
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  pregunta  String
+  opciones  Json
+  activa    Boolean @default(true)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  votos PollVote[]
+}
+
+model PollVote {
+  id     String @id @default(uuid(7)) @db.Uuid
+  pollId String @db.Uuid
+  poll   Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  opcion Int
+  // Huella hasheada para evitar votos repetidos; no es un dato personal reversible.
+  huella String
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@unique([pollId, huella])
+}
+
+model ArticleFeedback {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  articleId  String  @db.Uuid
+  article    Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  util       Boolean
+  comentario String? @db.VarChar(500)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([articleId])
+}
+
+model Setting {
+  id    String @id @default(uuid(7)) @db.Uuid
+  clave String @unique
+  valor Json
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+}
+
+// ─────────────────────────────── Seguridad (13.1) ───────────────────────────────
+
+model Session {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  // SHA-256 del token de la cookie; el token en claro nunca se guarda.
+  tokenHash     String    @unique
+  userId        String    @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ultimaVez     DateTime  @default(now()) @db.Timestamptz(3)
+  expiraEn      DateTime  @db.Timestamptz(3)
+  revocadaEn    DateTime? @db.Timestamptz(3)
+  userAgent     String?   @db.VarChar(300)
+  dispositivoId String?   @db.Uuid
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model TrustedDevice {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // SHA-256 del identificador guardado en la cookie del dispositivo
+  hash      String
+  userAgent String?  @db.VarChar(300)
+  ultimaVez DateTime @default(now()) @db.Timestamptz(3)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@unique([userId, hash])
+}
+
+model RecoveryCode {
+  id       String    @id @default(uuid(7)) @db.Uuid
+  userId   String    @db.Uuid
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash String
+  usadoEn  DateTime? @db.Timestamptz(3)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiraEn  DateTime  @db.Timestamptz(3)
+  usadoEn   DateTime? @db.Timestamptz(3)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+}
+
+model Invitation {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @db.Uuid
+  user        User      @relation("InvitacionUsuario", fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String    @unique
+  expiraEn    DateTime  @db.Timestamptz(3)
+  usadaEn     DateTime? @db.Timestamptz(3)
+  creadaPorId String?   @db.Uuid
+  creadaPor   User?     @relation("InvitacionCreador", fields: [creadaPorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+}
+
+// Bitácora que no se puede editar: la app solo puede insertar y leer (permisos en la migración).
+// Por eso no lleva updatedAt ni deletedAt.
+model AuditLog {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  createdAt DateTime       @default(now()) @db.Timestamptz(3)
+  userId    String?        @db.Uuid
+  user      User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  accion    String
+  entidad   String?
+  entidadId String?
+  detalles  Json?
+  canal     CanalAuditoria @default(PANEL)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
