@@ -30,6 +30,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
               { href: "/admin/portada", texto: "Portada", icono: "▦" },
               { href: "/admin/historias", texto: "Historias", icono: "◔" },
               { href: "/admin/etiquetas", texto: "Etiquetas", icono: "#" },
+              { href: "/admin/glosario", texto: "Glosario", icono: "¶" },
             ]
           : []),
       ],
@@ -42,6 +43,10 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
               { href: "/admin/secciones", texto: "Secciones", icono: "▤" },
               { href: "/admin/usuarios", texto: "Usuarios", icono: "◎" },
               { href: "/admin/boletin", texto: "Boletín", icono: "✉" },
+              { href: "/admin/paginas", texto: "Páginas", icono: "▢" },
+              { href: "/admin/publicidad", texto: "Publicidad", icono: "◇" },
+              { href: "/admin/avisos", texto: "Avisos Vertex", icono: "↗" },
+              { href: "/admin/ajustes", texto: "Ajustes", icono: "⚙" },
               { href: "/admin/auditoria", texto: "Bitácora", icono: "☰" },
               { href: "/admin/estado", texto: "Estado del sistema", icono: "◉" },
             ],

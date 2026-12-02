@@ -3,11 +3,19 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import type { EnlaceMenu } from "@/server/portal/sitio";
-import { ENLACES_PIE } from "./enlaces";
+import { ENLACES_PIE, SIEMPRE } from "./enlaces";
 import s from "./portal.module.css";
 
 /** Botón "☰ Secciones": abre el menú completo (coberturas, secciones, municipios y el medio). Esc lo cierra. */
-export function MenuSecciones({ secciones, municipios }: { secciones: EnlaceMenu[]; municipios: EnlaceMenu[] }) {
+export function MenuSecciones({
+  secciones,
+  municipios,
+  paginas,
+}: {
+  secciones: EnlaceMenu[];
+  municipios: EnlaceMenu[];
+  paginas: string[];
+}) {
   const [abierto, setAbierto] = useState(false);
   const id = useId();
   const boton = useRef<HTMLButtonElement>(null);
@@ -46,17 +54,23 @@ export function MenuSecciones({ secciones, municipios }: { secciones: EnlaceMenu
             <h2>Cobertura</h2>
             <ul>
               <li>
-                <Link href="/nacional" onClick={cerrar}>● Nacional</Link>
+                <Link href="/nacional" onClick={cerrar}>
+                  ● Nacional
+                </Link>
               </li>
               <li>
-                <Link href="/tabasco" onClick={cerrar} className={s.tabasco}>◆ Tabasco</Link>
+                <Link href="/tabasco" onClick={cerrar} className={s.tabasco}>
+                  ◆ Tabasco
+                </Link>
               </li>
             </ul>
             <h2>Secciones</h2>
             <ul>
               {secciones.map((x) => (
                 <li key={x.slug}>
-                  <Link href={`/${x.slug}`} onClick={cerrar}>{x.nombre}</Link>
+                  <Link href={`/${x.slug}`} onClick={cerrar}>
+                    {x.nombre}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -66,7 +80,9 @@ export function MenuSecciones({ secciones, municipios }: { secciones: EnlaceMenu
             <ul className={s.listaMunicipios}>
               {municipios.map((m) => (
                 <li key={m.slug}>
-                  <Link href={`/tabasco/${m.slug}`} onClick={cerrar}>{m.nombre}</Link>
+                  <Link href={`/tabasco/${m.slug}`} onClick={cerrar}>
+                    {m.nombre}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -74,11 +90,18 @@ export function MenuSecciones({ secciones, municipios }: { secciones: EnlaceMenu
           <div>
             <h2>El medio</h2>
             <ul>
-              {ENLACES_PIE.flatMap((g) => g.enlaces).map((e) => (
-                <li key={e.href}>
-                  <Link href={e.href} onClick={cerrar}>{e.texto}</Link>
-                </li>
-              ))}
+              {ENLACES_PIE.flatMap((g) => g.enlaces)
+                .filter(
+                  (e) =>
+                    SIEMPRE.has(e.href) || paginas.includes(e.href.slice(1)),
+                )
+                .map((e) => (
+                  <li key={e.href}>
+                    <Link href={e.href} onClick={cerrar}>
+                      {e.texto}
+                    </Link>
+                  </li>
+                ))}
             </ul>
           </div>
         </nav>

@@ -19,6 +19,10 @@ export const ACCIONES = [
   "etiquetas.administrar",
   "portada.administrar",
   "boletin.ver",
+  "paginas.administrar",
+  "ajustes.administrar",
+  "glosario.administrar",
+  "publicidad.administrar",
   "secciones.administrar",
   "fuentes.administrar",
   "usuarios.administrar",
@@ -50,6 +54,11 @@ const MATRIZ: Record<Accion, readonly Rol[]> = {
   "portada.administrar": EDITORES,
   // Suscriptores del boletín: datos personales, solo ADMIN (13).
   "boletin.ver": ADMIN,
+  // Páginas legales, ajustes del medio y publicidad (10.6, 14.1): solo ADMIN. Glosario: también EDITOR.
+  "paginas.administrar": ADMIN,
+  "ajustes.administrar": ADMIN,
+  "glosario.administrar": EDITORES,
+  "publicidad.administrar": ADMIN,
   "secciones.administrar": ADMIN,
   "fuentes.administrar": ADMIN,
   "usuarios.administrar": ADMIN,

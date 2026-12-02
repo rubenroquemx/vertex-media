@@ -16,6 +16,9 @@ export interface DatosSitio {
   municipios: EnlaceMenu[];
   redes: { x?: string; facebook?: string; instagram?: string; tiktok?: string; youtube?: string };
   whatsapp: string | null;
+  /** Slugs de las páginas de 14.1 ya publicadas: el pie y el menú solo enlazan a esas. */
+  paginas: string[];
+  verificacionFacebook: string | null;
 }
 
 const url = z.url({ protocol: /^https$/ });
@@ -35,10 +38,12 @@ export async function leerAjuste(clave: string): Promise<unknown> {
 }
 
 export async function cargarSitio(): Promise<DatosSitio> {
-  const [nombre, redes, whatsapp, secciones, municipios] = await Promise.all([
+  const [nombre, redes, whatsapp, facebook, paginas, secciones, municipios] = await Promise.all([
     leerAjuste("nombreMedio"),
     leerAjuste("redes"),
     leerAjuste("canalWhatsapp"),
+    leerAjuste("verificacionFacebook"),
+    prisma.page.findMany({ where: { publicada: true, deletedAt: null }, select: { slug: true } }),
     prisma.section.findMany({
       where: { activa: true, deletedAt: null },
       orderBy: [{ orden: "asc" }, { nombre: "asc" }],
@@ -57,6 +62,8 @@ export async function cargarSitio(): Promise<DatosSitio> {
     municipios: [...municipios].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     redes: esquemaRedes.parse(redes ?? {}),
     whatsapp: url.safeParse(whatsapp).success ? (whatsapp as string) : null,
+    paginas: paginas.map((p) => p.slug),
+    verificacionFacebook: typeof facebook === "string" && /^[A-Za-z0-9]{10,64}$/.test(facebook) ? facebook : null,
   };
 }
 

@@ -1,0 +1,72 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 2rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border-radius: 10px;
+}
+
+.form h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.3rem;
+}
+
+.form label {
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 0.4rem;
+}
+
+.form input,
+.form select,
+.form textarea {
+  min-height: var(--tap);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 16px;
+}
+
+.form button {
+  align-self: flex-start;
+  min-height: var(--tap);
+  padding: 0 1.4rem;
+  margin-top: 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aviso {
+  font-size: 13px;
+  color: var(--ink-2);
+  margin: 0.5rem 0 0;
+}
+
+.error {
+  color: var(--check-false);
+  font-weight: 700;
+  margin: 0.5rem 0 0;
+}
+
+.listo {
+  margin-top: 2rem;
+  padding: 1rem 1.25rem;
+  background: var(--accent-tint);
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.trampa {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

@@ -350,3 +350,23 @@
 .quisiste {
   font-size: 1.05rem;
 }
+
+/* Páginas institucionales y legales (14.1) */
+.pagina {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.pagina h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  line-height: 1.1;
+  margin: 0 0 1.25rem;
+}
+
+.actualizada {
+  margin-top: 2rem;
+  font-size: 14px;
+  color: var(--ink-2);
+}

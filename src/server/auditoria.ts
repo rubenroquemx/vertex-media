@@ -29,6 +29,9 @@ export type AccionAuditoria =
   | "ajuste.cambiado"
   | "seccion.cambiada"
   | "portada.cambiada"
+  | "pagina.cambiada"
+  | "glosario.cambiado"
+  | "publicidad.cambiada"
   | "media.subida"
   | "media.editada";
 

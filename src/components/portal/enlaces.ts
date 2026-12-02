@@ -1,3 +1,6 @@
+/** Páginas que arma el sistema: siempre existen (las demás solo se enlazan si ya están publicadas). */
+export const SIEMPRE = new Set(["/correcciones", "/equipo"]);
+
 /** Enlaces fijos del pie (SPEC 14.1: las páginas de transparencia van en el pie de todas las páginas). */
 export const ENLACES_PIE: Array<{ titulo: string; enlaces: Array<{ href: string; texto: string }> }> = [
   {

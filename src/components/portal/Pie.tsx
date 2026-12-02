@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { DatosSitio } from "@/server/portal/sitio";
-import { ENLACES_PIE } from "./enlaces";
+import { ENLACES_PIE, SIEMPRE } from "./enlaces";
 import s from "./portal.module.css";
 
 const NOMBRES_REDES: Record<string, string> = {
@@ -13,6 +13,8 @@ const NOMBRES_REDES: Record<string, string> = {
 
 export function Pie({ sitio }: { sitio: DatosSitio }) {
   const redes = Object.entries(sitio.redes).filter(([, url]) => url);
+  const visible = (href: string) =>
+    SIEMPRE.has(href) || sitio.paginas.includes(href.slice(1));
   return (
     <footer className={s.pie}>
       <div className={s.pieContenido}>
@@ -22,18 +24,21 @@ export function Pie({ sitio }: { sitio: DatosSitio }) {
           </Link>
           <p>Política nacional y de Tabasco.</p>
         </div>
-        {ENLACES_PIE.map((g) => (
-          <nav key={g.titulo} aria-label={g.titulo}>
-            <h2>{g.titulo}</h2>
-            <ul>
-              {g.enlaces.map((e) => (
-                <li key={e.href}>
-                  <Link href={e.href}>{e.texto}</Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+        {ENLACES_PIE.map((g) => {
+          const enlaces = g.enlaces.filter((e) => visible(e.href));
+          return enlaces.length ? (
+            <nav key={g.titulo} aria-label={g.titulo}>
+              <h2>{g.titulo}</h2>
+              <ul>
+                {enlaces.map((e) => (
+                  <li key={e.href}>
+                    <Link href={e.href}>{e.texto}</Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null;
+        })}
         {redes.length > 0 || sitio.whatsapp ? (
           <nav aria-label="Sigue la cobertura">
             <h2>Sigue la cobertura</h2>
@@ -57,7 +62,8 @@ export function Pie({ sitio }: { sitio: DatosSitio }) {
         ) : null}
       </div>
       <p className={s.pieLegal}>
-        © {new Date().getFullYear()} {sitio.nombre}. Las notas de opinión son responsabilidad de quien las firma.
+        © {new Date().getFullYear()} {sitio.nombre}. Las notas de opinión son
+        responsabilidad de quien las firma.
       </p>
     </footer>
   );

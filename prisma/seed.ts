@@ -7,6 +7,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { slugSimple } from "../src/lib/slug";
 import { generarToken, sha256 } from "../src/server/crypto/tokens";
+import { PAGINAS_FIJAS } from "../src/lib/paginas-iniciales";
 
 const url = process.env.DATABASE_URL_MIGRATE ?? process.env.DATABASE_URL;
 if (!url) throw new Error("Falta DATABASE_URL_MIGRATE o DATABASE_URL");
@@ -20,24 +21,18 @@ export const MUNICIPIOS_TABASCO = [
 
 const SECCIONES = ["Congresos", "Elecciones 2027", "Verificamos", "Opinión", "Datos"];
 
-// Páginas de 14.1 que se editan desde el panel (equipo y correcciones las arma el sistema).
-const PAGINAS: Array<[slug: string, titulo: string]> = [
-  ["quienes-somos", "Quiénes somos"],
-  ["contacto", "Contacto"],
-  ["politica-editorial", "Política editorial"],
-  ["como-verificamos", "Cómo verificamos"],
-  ["aviso-de-privacidad", "Aviso de privacidad"],
-  ["terminos-y-condiciones", "Términos y condiciones"],
-  ["cookies", "Política de cookies"],
-  ["publicidad", "Publicidad"],
-];
-
 const AJUSTES: Record<string, unknown> = {
   nombreMedio: "Vertex",
   topeNotasIaDia: 30,
   topeNotasIaEditorDia: 15,
   topeBrevesPorcentaje: 30,
   redes: {},
+  // Contacto (14.1) y ads.txt (10.6): se llenan en el panel.
+  correoRedaccion: "",
+  correoPublicidad: "",
+  canalWhatsapp: "",
+  verificacionFacebook: "",
+  adsTxt: "",
 };
 
 const HORAS_INVITACION = 72;
@@ -61,8 +56,12 @@ async function main() {
     });
   }
 
-  for (const [slug, titulo] of PAGINAS) {
-    await prisma.page.upsert({ where: { slug }, update: {}, create: { slug, titulo } });
+  // Páginas de 14.1: borrador inicial con [FALTA: …]. Nunca pisa lo que ya se editó en el panel.
+  for (const p of PAGINAS_FIJAS) {
+    const actual = await prisma.page.findUnique({ where: { slug: p.slug } });
+    const vacia = !actual || !Array.isArray((actual.cuerpo as { content?: unknown[] })?.content) || !(actual.cuerpo as { content: unknown[] }).content.length;
+    if (!actual) await prisma.page.create({ data: { slug: p.slug, titulo: p.titulo, cuerpo: p.cuerpo as object } });
+    else if (vacia) await prisma.page.update({ where: { slug: p.slug }, data: { cuerpo: p.cuerpo as object } });
   }
 
   for (const [clave, valor] of Object.entries(AJUSTES)) {

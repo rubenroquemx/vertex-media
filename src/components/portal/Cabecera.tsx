@@ -20,7 +20,7 @@ export function Cabecera({ sitio }: { sitio: DatosSitio }) {
         <SelectorEdicion />
       </div>
       <div className={s.filaLogo}>
-        <MenuSecciones secciones={sitio.secciones} municipios={sitio.municipios} />
+        <MenuSecciones secciones={sitio.secciones} municipios={sitio.municipios} paginas={sitio.paginas} />
         <Link href="/" className={s.logo}>
           {sitio.nombre}
         </Link>
