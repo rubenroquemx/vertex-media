@@ -1,6 +1,6 @@
 # Plan de la Fase 3 · SEO y lanzamiento
 
-2 de diciembre de 2026 · Propuesta para aprobación. No se ha escrito código de esta fase.
+2 de diciembre de 2026 · **Aprobado por Rubén** el mismo día, sin el sitio de pruebas (D67).
 
 **Qué entrega la Fase 3 (SPEC 16.3):**
 - Datos estructurados (12.3).
@@ -15,7 +15,7 @@ Además, lo que el SPEC asigna a esta fase en otras secciones:
 - **Panel SEO del editor (12.2):** campos editables, semáforo y vistas previas. D8 dejó el punto "SEO completo" del checklist como "pendiente (fase 3)"; aquí empieza a bloquear. La propuesta automática con IA (`ai:seo`) es de la Fase 5.
 - **Search Console (12.1, 12.5).**
 - **Derecho de réplica (13):** formulario `/replica`, bandeja y plazos.
-- **Monitoreo y alertas (13.2):** el resto de la tabla, Telegram, registro de errores y entorno de pruebas.
+- **Monitoreo y alertas (13.2):** el resto de la tabla, Telegram y registro de errores. Sin entorno de pruebas (D67).
 - **Panel de conversiones hacia la app (10.7).**
 - **Seguridad antes de producción (13.1):** integración continua con `npm audit` y escaneo de secretos, `SECURITY.md` y `/.well-known/security.txt`.
 
@@ -96,21 +96,10 @@ Si un campo queda vacío, se usa el titular o la bajada.
 
 ### 1.4 Entorno de pruebas (13.2, 15)
 
-La sección 15 dice que los criterios se cumplen "en el servidor de pruebas".
-
-**Propuesta:**
-- **Lo que hago yo en el código:** un modo `APP_ENTORNO=pruebas` que:
-  - pide contraseña en todo el sitio (`PRUEBAS_CLAVE`)
-  - pone `noindex` en todo
-  - entrega un `robots.txt` que bloquea todo
-  - no avisa a IndexNow
-  - no manda el boletín
-  - usa un tope de IA pequeño
-- **Lo que haces tú:**
-  - Creas en Easypanel una segunda copia del servicio, con su base y su Redis.
-  - Le das el dominio `pruebas.media.vertexapp.org` (registro DNS).
-  - Le pones esas dos variables.
-- **Si no quieres un segundo servicio:** reviso los criterios en producción antes de dar de alta el sitio en Google, y lo anoto.
+**Decisión de Rubén (2 dic 2026, D67): no hay sitio de pruebas.**
+- Los criterios de la sección 15 se revisan en producción antes de dar de alta el sitio en Google.
+- Las pruebas automáticas corren en la integración continua de GitHub (paso 1) antes de cada despliegue.
+- No se construye el modo `APP_ENTORNO=pruebas`.
 
 ### 1.5 Réplica (13)
 
@@ -247,7 +236,7 @@ Cada paso termina con sus pruebas pasando y un commit. Despliego a producción a
 5. **Redirecciones:** pantalla del panel. Reviso el costo de D29 (una consulta por visita de nota): pasa a caché.
 6. **Analítica:** eventos nuevos, totales diarios, panel y Search Console.
 7. **Réplica.**
-8. **Monitoreo y entorno de pruebas:** alertas que faltan, Telegram, errores y modo `APP_ENTORNO=pruebas`.
+8. **Monitoreo:** alertas que faltan, Telegram y errores.
 9. **Rendimiento:**
    - Lighthouse móvil en portada y nota, con meta de 90 o más en las cuatro categorías.
    - 150 KB de JavaScript o menos en la nota.
@@ -281,7 +270,7 @@ Cada paso termina con sus pruebas pasando y un commit. Despliego a producción a
   - un lector manda una réplica y el editor la publica
   - `robots.txt` y los sitemaps responden bien
   - axe en 0 en las páginas nuevas
-- **Fuera de las pruebas automáticas** (los hago yo contra producción o pruebas y dejo el resultado en la revisión):
+- **Fuera de las pruebas automáticas** (los hago yo contra producción y dejo el resultado en la revisión):
   - Lighthouse
   - prueba de resultados enriquecidos de Google
   - depurador de Facebook
@@ -306,8 +295,7 @@ Nada de esto bloquea el arranque. Lo uso cuando llegue.
    - crear la cuenta de servicio (1.2)
    - el monitor externo
    - Telegram, si lo quieres
-4. **Opcional:** el segundo servicio de pruebas en Easypanel (1.4).
-5. **Siguen pendientes de antes:**
+4. **Siguen pendientes de antes:**
    - nota de prueba de la Fase 2
    - logo SVG (lo usa el `NewsMediaOrganization`; mientras tanto va el ícono provisional)
    - datos de [FALTA] en las páginas legales

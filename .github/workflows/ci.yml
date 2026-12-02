@@ -1,0 +1,141 @@
+# Integración continua (SPEC 13.1 y 15; PLAN-FASE-3 paso 1).
+# Corre en cada push a main y en cada pull request. Las claves de esta corrida se generan al momento
+# y se tiran al terminar: no hay secretos reales aquí.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: America/Mexico_City
+  APP_TIMEZONE: America/Mexico_City
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  seguridad:
+    name: Dependencias y secretos
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # Falla con vulnerabilidades altas o críticas (13.1).
+      - run: npm audit --audit-level=high
+      # Escaneo de secretos en todo el historial (13.1).
+      - name: Gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 \
+            git /repo --redact --no-banner --exit-code 1
+
+  pruebas:
+    name: Tipos, estilo y pruebas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 20
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      PGHOST: 127.0.0.1
+      PGPASSWORD: postgres
+      POSTGRES_USER: postgres
+      APP_DB_PASSWORD: app-ci
+      MIGRATE_DB_PASSWORD: migrate-ci
+      # localhost (no 127.0.0.1): Chrome acepta ahí las cookies __Host- con Secure sin HTTPS.
+      SITE_URL: http://localhost:3000
+      REDIS_URL: redis://127.0.0.1:6379
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_FROM: "Vertex <boletin@vertex.test>"
+      ADMIN_EMAIL: ""
+      AI_MODEL_WRITER: claude-sonnet-5-5
+      AI_MODEL_LIGHT: claude-haiku-5-5
+      AI_MONTHLY_BUDGET_USD: "5"
+      # vertex: base de las pruebas de punta a punta · vertex_test: base de las de integración.
+      DATABASE_URL: postgresql://vertex_app:app-ci@127.0.0.1:5432/vertex
+      DATABASE_URL_MIGRATE: postgresql://vertex_migrate:migrate-ci@127.0.0.1:5432/vertex
+      E2E_DATABASE_URL: postgresql://vertex_migrate:migrate-ci@127.0.0.1:5432/vertex
+      TEST_DATABASE_URL: postgresql://vertex_migrate:migrate-ci@127.0.0.1:5432/vertex_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Claves de esta corrida
+        run: |
+          echo "SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "ENCRYPTION_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/storage"
+          echo "STORAGE_PATH=$RUNNER_TEMP/storage" >> "$GITHUB_ENV"
+
+      - name: Usuarios y bases de datos
+        run: |
+          sudo apt-get install -y --no-install-recommends postgresql-client >/dev/null
+          sh docker/db/init-roles.sh
+          # La base de integración copia a la recién creada (mismos permisos y extensiones).
+          psql -U postgres -d postgres -c "CREATE DATABASE vertex_test OWNER vertex_migrate TEMPLATE vertex"
+
+      - run: npm ci
+
+      - name: Migraciones
+        run: |
+          npx prisma migrate deploy
+          DATABASE_URL_MIGRATE="$TEST_DATABASE_URL" npx prisma migrate deploy
+          npx prisma db seed
+
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+      - name: Construcción de producción
+        run: npm run build
+
+      - name: Navegador de Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Pruebas de punta a punta y accesibilidad
+        run: |
+          cp -r .next/static .next/standalone/.next/static
+          (cd .next/standalone && NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 node server.js > "$RUNNER_TEMP/web.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/api/salud >/dev/null && break; sleep 2; done
+          E2E_BASE_URL=http://localhost:3000 npm run test:e2e
+
+      - name: Registro del servidor
+        if: failure()
+        run: tail -n 200 "$RUNNER_TEMP/web.log" || true
+
+      - name: Trazas de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: test-results
+          retention-days: 7
