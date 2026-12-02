@@ -7,6 +7,8 @@ import { Persona } from "@/components/portal/Persona";
 import { TarjetaNota } from "@/components/portal/TarjetaNota";
 import { ElegirMunicipio, EscucharResumen, FiltroLoUltimo } from "@/components/portal/portada/Interactivos";
 import { datosPortada } from "@/server/portal/portada";
+import { historiasVigentes } from "@/server/historias";
+import { Historias } from "@/components/portal/historias/Historias";
 import { metadatosPagina } from "@/server/portal/metadatos";
 import { datosSitio } from "@/server/portal/sitio";
 import s from "@/components/portal/portada/portada.module.css";
@@ -33,12 +35,15 @@ const VEREDICTO = {
 
 /** Portada del lienzo v2 (SPEC 10). */
 export default async function Portada() {
-  const [p, sitio] = await Promise.all([datosPortada(), datosSitio()]);
+  const [p, sitio, historias] = await Promise.all([datosPortada(), datosSitio(), historiasVigentes()]);
   const dias = diasHasta(JORNADA_2027);
   const palabrasEsencial = p.esencial.reduce((a, e) => a + e.linea.split(/\s+/).length, 0);
   return (
     <div className={s.portada}>
       <h1 className="sr-only">{sitio.nombre}: política nacional y de Tabasco</h1>
+
+      {/* Historias del día, justo debajo del selector de edición (10.2). */}
+      <Historias categorias={historias} esencial={p.esencial.map((e) => e.linea)} />
 
       {p.enVivo ? (
         <div className={s.enVivo}>

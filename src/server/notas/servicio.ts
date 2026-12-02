@@ -7,6 +7,7 @@ import { TIPOS_BLOQUE } from "@/lib/notas/bloques";
 import { esGrupo, MAX_GRUPOS, palabrasPropias } from "@/lib/notas/lectura";
 import { enlaceSeguro } from "@/lib/notas/urls";
 import { inicioDelDia } from "@/lib/fechas";
+import { sincronizarHistoria } from "@/server/historias-sync";
 import { slugDisponible, slugNota } from "@/lib/slug";
 import { soloTexto } from "@/server/seguridad/limpiar";
 import { exigir, PermisoDenegado, puede, puedeEditarNota } from "@/server/permisos";
@@ -437,7 +438,11 @@ export function crearServicioNotas(d: DependenciasNotas) {
       if (opciones.cambioPublicado?.tipo === "correccion") {
         await d.auditar({ accion: "nota.correccion", userId: actor.id, entidad: "Article", entidadId: id });
       }
-      if (publicada) await revalidar([resultado.antes, resultado.despues]);
+      if (publicada) {
+        // La casilla "Incluir en historias" o el titular corto pudieron cambiar (10.2).
+        await sincronizarHistoria(db, id, ahora());
+        await revalidar([resultado.antes, resultado.despues]);
+      }
       return { version: resultado.n.version, slug: resultado.n.slug, publica: publicada };
     },
 
@@ -503,6 +508,7 @@ export function crearServicioNotas(d: DependenciasNotas) {
         return act;
       });
       await d.auditar({ accion: "nota.publicada", userId: actor.id, entidad: "Article", entidadId: id });
+      await sincronizarHistoria(db, id, ahora());
       await revalidar([rutaPublica(pub)]);
     },
 
@@ -570,6 +576,7 @@ export function crearServicioNotas(d: DependenciasNotas) {
         if (r) {
           publicadas.push(n.id);
           await d.auditar({ accion: "nota.publicada", entidad: "Article", entidadId: n.id, detalles: { programada: true } });
+          await sincronizarHistoria(db, n.id, t);
           await revalidar([rutaPublica(n)]);
         }
       }
@@ -592,6 +599,7 @@ export function crearServicioNotas(d: DependenciasNotas) {
         return a;
       });
       await d.auditar({ accion: "nota.retirada", userId: actor.id, entidad: "Article", entidadId: id, detalles: { motivo } });
+      await sincronizarHistoria(db, id, ahora());
       await revalidar([rutaPublica(act)]);
     },
 

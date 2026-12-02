@@ -28,6 +28,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
         ...(esEditor
           ? [
               { href: "/admin/portada", texto: "Portada", icono: "▦" },
+              { href: "/admin/historias", texto: "Historias", icono: "◔" },
               { href: "/admin/etiquetas", texto: "Etiquetas", icono: "#" },
             ]
           : []),

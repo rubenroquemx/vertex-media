@@ -45,6 +45,9 @@ export interface NotaEditor {
   metodo: string;
   fuentes: FuenteEditor[];
   pregunta: { pregunta: string; opciones: string[] } | null;
+  // Historias del día (10.2)
+  incluirEnHistorias: boolean;
+  tituloCorto: string;
 }
 
 export interface FuenteEditor {

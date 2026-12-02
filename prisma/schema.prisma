@@ -99,6 +99,11 @@ enum EnfoqueCobertura {
   CRITICO
 }
 
+enum TipoTarjetaHistoria {
+  NOTA
+  ESENCIAL
+}
+
 enum CanalAuditoria {
   PANEL
   MCP
@@ -290,6 +295,7 @@ model Article {
   polls      Poll[]
   feedback   ArticleFeedback[]
   enfoques   CoverageLean[]
+  historias  StoryCard[]
 
   @@index([estado, publicadaEn])
   @@index([estado, programadaPara])
@@ -446,6 +452,39 @@ model Subscriber {
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt DateTime? @db.Timestamptz(3)
+}
+
+// ─────────────────────────────── Historias del día (10.2) ───────────────────────────────
+
+// Una por día (hora de CDMX). Las categorías (Hoy en Tabasco, Congreso…) se calculan de cada nota (D55).
+model Story {
+  id    String   @id @default(uuid(7)) @db.Uuid
+  fecha DateTime @unique @db.Date
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  tarjetas StoryCard[]
+}
+
+model StoryCard {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  storyId   String              @db.Uuid
+  story     Story               @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  tipo      TipoTarjetaHistoria @default(NOTA)
+  // Nota de la tarjeta; el titular corto y el recorte 9:16 salen de la nota y de su foto.
+  articleId String?             @db.Uuid
+  article   Article?            @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  orden     Int                 @default(0)
+  caducaEn  DateTime            @db.Timestamptz(3)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@unique([storyId, articleId])
+  @@index([caducaEn])
 }
 
 // ─────────────────────────────── Tablas de apoyo ───────────────────────────────

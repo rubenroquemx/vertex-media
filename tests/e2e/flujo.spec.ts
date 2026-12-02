@@ -59,6 +59,8 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   await page.getByLabel("Punto 3", { exact: true }).fill("Falta su publicación oficial");
   await expect(page.getByRole("region", { name: "Bloques infográficos" }).getByText("Cambia las reglas para 2027")).toBeVisible();
   await page.getByRole("checkbox", { name: /Breve \(menos de/ }).check();
+  await page.getByRole("checkbox", { name: "Incluir en historias del día" }).check();
+  await page.getByLabel("Titular corto para la historia").fill("Aprueban la reforma electoral");
 
   await page.getByLabel("Cobertura").selectOption("TABASCO");
   await page.getByLabel("Sección").selectOption({ label: "Congresos" });
@@ -132,6 +134,19 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   const portada = await (await request.get("/")).text();
   expect(portada).toContain("Sesión del Congreso: votación en curso");
   expect(portada).toContain("El Congreso de Tabasco aprueba la reforma electoral");
+  // Historias del día (10.2): la nota aparece como tarjeta; el visor es accesible y se cierra con Esc.
+  const lector = await page.context().newPage();
+  // Con "reducir movimiento" no avanza sola: la prueba no depende del reloj de 6 s.
+  await lector.emulateMedia({ reducedMotion: "reduce" });
+  await lector.goto("/");
+  await lector.getByRole("button", { name: /^Hoy en Tabasco: 1 tarjeta/ }).click();
+  await expect(lector.getByRole("dialog", { name: "Historias: Hoy en Tabasco" })).toBeVisible();
+  await expect(lector.getByText("Aprueban la reforma electoral", { exact: true })).toBeVisible();
+  expect(await fallasAxe(lector)).toEqual([]);
+  await lector.keyboard.press("Escape");
+  await expect(lector.getByRole("dialog")).toHaveCount(0);
+  await expect(lector.getByRole("button", { name: /^Hoy en Tabasco: 1 tarjeta, ya vista/ })).toBeFocused();
+  await lector.close();
   await page.goto(editor);
 
   // Corrección pública

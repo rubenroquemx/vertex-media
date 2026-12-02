@@ -13,7 +13,10 @@ export type PuntoInteraccion =
   | "sigue_leyendo"
   | "medios"
   | "boletin"
-  | "historia";
+  | "historia"
+  | "historia_tarjeta"
+  | "historia_final"
+  | "historia_nota";
 
 function enviar(datos: object) {
   try {

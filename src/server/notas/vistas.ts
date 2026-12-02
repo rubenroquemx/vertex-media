@@ -75,6 +75,8 @@ export async function datosEditor(id: string, usuario: { id: string; rol: Rol })
     bloques: Array.isArray(n.bloques) ? (n.bloques as unknown[]) : [],
     esBreve: n.esBreve,
     metodo: n.metodo ?? "",
+    incluirEnHistorias: n.incluirEnHistorias,
+    tituloCorto: n.tituloCorto ?? "",
     pregunta: n.polls[0]
       ? {
           pregunta: n.polls[0].pregunta,

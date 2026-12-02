@@ -59,6 +59,8 @@ type Campos = Pick<
   | "metodo"
   | "fuentes"
   | "pregunta"
+  | "incluirEnHistorias"
+  | "tituloCorto"
 >;
 
 export function EditorNota({
@@ -94,6 +96,8 @@ export function EditorNota({
     metodo: nota.metodo,
     fuentes: nota.fuentes,
     pregunta: nota.pregunta,
+    incluirEnHistorias: nota.incluirEnHistorias,
+    tituloCorto: nota.tituloCorto,
   });
   const [version, setVersion] = useState(nota.version);
   const [sucio, setSucio] = useState(false);
@@ -516,6 +520,30 @@ export function EditorNota({
               />{" "}
               Breve (menos de {PISO_PALABRAS} palabras propias; fuera del sitemap de noticias)
             </label>
+            <label className={s.casillaBreve}>
+              <input
+                type="checkbox"
+                checked={campos.incluirEnHistorias}
+                disabled={soloLectura}
+                onChange={(e) => cambiar("incluirEnHistorias", e.target.checked)}
+              />{" "}
+              Incluir en historias del día
+            </label>
+            {campos.incluirEnHistorias ? (
+              <Campo
+                etiqueta="Titular corto para la historia"
+                id="f-titulo-corto"
+                ayuda={`${campos.tituloCorto.length} de 90. Si lo dejas vacío, se usa el titular. La foto usa el recorte 9:16 (ajústalo con su punto focal en la fototeca).`}
+              >
+                <Entrada
+                  id="f-titulo-corto"
+                  value={campos.tituloCorto}
+                  maxLength={90}
+                  readOnly={soloLectura}
+                  onChange={(e) => cambiar("tituloCorto", e.target.value)}
+                />
+              </Campo>
+            ) : null}
             {nota.rutaPublica && nota.estado === "PUBLICADA" ? (
               <p className={s.dato}>
                 <a href={nota.rutaPublica} target="_blank" rel="noopener">

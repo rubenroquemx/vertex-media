@@ -24,6 +24,9 @@ export const PUNTOS = [
   "medios",
   "boletin",
   "historia",
+  "historia_tarjeta",
+  "historia_final",
+  "historia_nota",
 ] as const;
 export type Punto = (typeof PUNTOS)[number];
 
