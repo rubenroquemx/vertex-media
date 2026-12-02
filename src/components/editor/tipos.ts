@@ -32,6 +32,26 @@ export interface NotaEditor {
   programadaPara: string | null;
   publicadaEnTexto: string | null;
   motivoRetiro: string | null;
+  // La lectura de Vertex (10.4)
+  impactoTabasco: number | null;
+  impactoNacional: number | null;
+  gruposAfectados: string[];
+  queFaltaSaber: string;
+  // Bloques infográficos (10.5), fuentes y método
+  bloques: unknown[];
+  esBreve: boolean;
+  metodo: string;
+  fuentes: FuenteEditor[];
+  pregunta: { pregunta: string; opciones: string[] } | null;
+}
+
+export interface FuenteEditor {
+  id?: string;
+  url: string;
+  medio: string;
+  queDatoAporta: string;
+  enfoque: "FAVORABLE" | "NEUTRAL" | "CRITICO" | null;
+  justificacion: string;
 }
 
 export interface OpcionesEditor {

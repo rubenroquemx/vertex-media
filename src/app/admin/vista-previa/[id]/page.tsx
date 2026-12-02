@@ -33,7 +33,7 @@ export default async function VistaPrevia({
         </a>
       </nav>
       <div className={movil ? s.movil : s.escritorio}>
-        <PlantillaNota n={n} />
+        <PlantillaNota n={n} vistaPrevia />
       </div>
     </div>
   );

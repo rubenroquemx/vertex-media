@@ -43,6 +43,9 @@ describe.skipIf(!hayBase)("notas (integración)", () => {
     seccionId: ids.seccion,
     imagenId: ids.imagen,
     tagIds: [ids.tag],
+    // Fase 2: un bloque infográfico y, con un texto tan corto, marcada como Breve (10.5).
+    bloques: [{ tipo: "puntosClave" as const, puntos: ["Se aprobó", "25 a favor", "Va al Periódico Oficial"] }],
+    esBreve: true,
   });
 
   beforeEach(async () => {

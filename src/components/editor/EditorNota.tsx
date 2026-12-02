@@ -7,12 +7,22 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { Aviso, Boton, Campo, Entrada, estilos } from "@/components/admin/ui";
 import { checklistAprobado, revisarChecklist, TITULAR_MAX, type PuntoChecklist } from "@/lib/notas/checklist";
 import { textoPlano, contarPalabras, type NodoTipTap } from "@/lib/notas/documento";
+import {
+  GRUPOS_AFECTADOS,
+  MAX_GRUPOS,
+  palabrasPropias,
+  PISO_PALABRAS,
+  POR_QUE_TE_IMPORTA_MAX,
+  type GrupoAfectado,
+} from "@/lib/notas/lectura";
 import { cambiarEstado, crearEtiquetaDesdeNota, guardarNota, latido } from "@/app/admin/(panel)/notas/acciones";
 import { extensiones } from "./extensiones";
 import { BarraHerramientas, type BloqueInsertable } from "./BarraHerramientas";
 import { DialogoBloque } from "./DialogoBloque";
 import { DatosImagen, ZonaSubida } from "./SubirImagen";
 import { SelectorEtiquetas, type EtiquetaOpcion } from "./SelectorEtiquetas";
+import { EditorBloques } from "./EditorBloques";
+import { EditorFuentes } from "./EditorFuentes";
 import type { MediaInfo, NotaEditor, OpcionesEditor, PermisosEditor } from "./tipos";
 import s from "./editor.module.css";
 
@@ -28,7 +38,26 @@ const AUTOGUARDADO_MS = 10_000;
 
 type Campos = Pick<
   NotaEditor,
-  "titular" | "bajada" | "quePaso" | "porQueImporta" | "queSigue" | "cobertura" | "tipo" | "seccionId" | "municipioId" | "tagIds" | "imagen"
+  | "titular"
+  | "bajada"
+  | "quePaso"
+  | "porQueImporta"
+  | "queSigue"
+  | "cobertura"
+  | "tipo"
+  | "seccionId"
+  | "municipioId"
+  | "tagIds"
+  | "imagen"
+  | "impactoTabasco"
+  | "impactoNacional"
+  | "gruposAfectados"
+  | "queFaltaSaber"
+  | "bloques"
+  | "esBreve"
+  | "metodo"
+  | "fuentes"
+  | "pregunta"
 >;
 
 export function EditorNota({
@@ -55,6 +84,15 @@ export function EditorNota({
     municipioId: nota.municipioId,
     tagIds: nota.tagIds,
     imagen: nota.imagen,
+    impactoTabasco: nota.impactoTabasco,
+    impactoNacional: nota.impactoNacional,
+    gruposAfectados: nota.gruposAfectados,
+    queFaltaSaber: nota.queFaltaSaber,
+    bloques: nota.bloques,
+    esBreve: nota.esBreve,
+    metodo: nota.metodo,
+    fuentes: nota.fuentes,
+    pregunta: nota.pregunta,
   });
   const [version, setVersion] = useState(nota.version);
   const [sucio, setSucio] = useState(false);
@@ -66,6 +104,7 @@ export function EditorNota({
   const [dialogo, setDialogo] = useState<BloqueInsertable | null>(null);
   const [imagenes, setImagenes] = useState<MediaInfo[]>(opciones.imagenes);
   const [cuerpoTexto, setCuerpoTexto] = useState(() => textoPlano(nota.cuerpo));
+  const [propias, setPropias] = useState(() => palabrasPropias(nota.cuerpo));
   const [tipoCambio, setTipoCambio] = useState<"actualizacion" | "correccion">("actualizacion");
   const [textoCorreccion, setTextoCorreccion] = useState("");
   const [fechaProgramar, setFechaProgramar] = useState(nota.programadaPara ?? "");
@@ -85,7 +124,9 @@ export function EditorNota({
     editorProps: { attributes: { class: s.areaTexto!, "aria-label": "Cuerpo de la nota", role: "textbox", "aria-multiline": "true" } },
     onUpdate: ({ editor: e }) => {
       setSucio(true);
-      setCuerpoTexto(textoPlano(e.getJSON() as NodoTipTap));
+      const doc = e.getJSON() as NodoTipTap;
+      setCuerpoTexto(textoPlano(doc));
+      setPropias(palabrasPropias(doc));
     },
   });
 
@@ -108,8 +149,12 @@ export function EditorNota({
         seccionId: campos.seccionId,
         numEtiquetas: campos.tagIds.length,
         imagen: campos.imagen,
+        bloques: campos.bloques,
+        palabrasPropias: propias,
+        esBreve: campos.esBreve,
+        queFaltaSaber: campos.queFaltaSaber,
       }),
-    [campos, cuerpoTexto],
+    [campos, cuerpoTexto, propias],
   );
   const aprobado = checklistAprobado(checklist);
 
@@ -131,6 +176,14 @@ export function EditorNota({
           titular: campos.titular,
           imagenId: campos.imagen?.id ?? null,
           imagen: undefined,
+          // Fuentes sin dirección ni medio no se mandan (filas recién agregadas y vacías).
+          pregunta:
+            campos.pregunta && campos.pregunta.pregunta.trim()
+              ? { pregunta: campos.pregunta.pregunta, opciones: campos.pregunta.opciones.filter((o) => o.trim()) }
+              : null,
+          fuentes: campos.fuentes
+            .filter((f) => f.url.trim() || f.medio.trim())
+            .map((f) => ({ ...f, enfoque: f.enfoque ?? null })),
           cuerpo: editor.getJSON(),
         },
         cambioPublicado:
@@ -294,14 +347,71 @@ export function EditorNota({
             />
           </Campo>
           {textoArea("bajada", "Bajada", "Una o dos frases que completan el titular.", 600)}
-          <div className={s.camposFijos}>
-            {textoArea("quePaso", "Qué pasó", "El hecho central.", 1500)}
-            {textoArea("porQueImporta", "Por qué importa", "El efecto para el lector.", 1500)}
-            {textoArea("queSigue", "Qué sigue", "Próxima fecha, votación o plazo.", 1500)}
-          </div>
+          <section className={s.lecturaEditor} aria-labelledby="lectura-editor-titulo">
+            <h2 id="lectura-editor-titulo">La lectura de Vertex</h2>
+            <p className={s.ayudaSeccion}>La tarjeta que abre la nota: el lector la entiende en 5 segundos.</p>
+            {textoArea(
+              "porQueImporta",
+              "Por qué te importa",
+              `${campos.porQueImporta.length} de ${POR_QUE_TE_IMPORTA_MAX} caracteres. El efecto concreto para el lector de Tabasco.`,
+              POR_QUE_TE_IMPORTA_MAX + 100,
+            )}
+            <div className={s.camposFijos}>
+              {textoArea("quePaso", "Qué pasó", "El hecho central en una o dos líneas.", 1500)}
+              {textoArea("queSigue", "Qué sigue", "Próxima fecha, votación o plazo.", 1500)}
+            </div>
+            <div className={s.camposFila}>
+              {(["impactoTabasco", "impactoNacional"] as const).map((k) => (
+                <Campo key={k} etiqueta={k === "impactoTabasco" ? "Impacto en Tabasco" : "Impacto nacional"} id={`f-${k}`}>
+                  <select
+                    id={`f-${k}`}
+                    className={estilos.entrada}
+                    value={campos[k] ?? ""}
+                    disabled={soloLectura}
+                    onChange={(e) => cambiar(k, e.target.value ? Number(e.target.value) : null)}
+                  >
+                    <option value="">Sin indicar</option>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n} de 5
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+              ))}
+            </div>
+            <fieldset className={s.grupos}>
+              <legend>A quién afecta (máximo {MAX_GRUPOS})</legend>
+              {(Object.keys(GRUPOS_AFECTADOS) as GrupoAfectado[]).map((g) => {
+                const marcado = campos.gruposAfectados.includes(g);
+                return (
+                  <label key={g}>
+                    <input
+                      type="checkbox"
+                      checked={marcado}
+                      disabled={soloLectura || (!marcado && campos.gruposAfectados.length >= MAX_GRUPOS)}
+                      onChange={(e) =>
+                        cambiar(
+                          "gruposAfectados",
+                          e.target.checked ? [...campos.gruposAfectados, g] : campos.gruposAfectados.filter((x) => x !== g),
+                        )
+                      }
+                    />{" "}
+                    <span aria-hidden="true">{GRUPOS_AFECTADOS[g].icono}</span> {GRUPOS_AFECTADOS[g].texto}
+                  </label>
+                );
+              })}
+            </fieldset>
+            {textoArea("queFaltaSaber", "Qué falta saber (opcional)", "Una pregunta abierta o un dato sin confirmar.", 300)}
+          </section>
+
+          <EditorBloques bloques={campos.bloques} alCambiar={(b) => cambiar("bloques", b)} deshabilitado={soloLectura} />
 
           <div className={s.etiquetaCuerpo} id="cuerpo-etiqueta">
-            Cuerpo de la nota <span>{palabras} palabras</span>
+            Cuerpo de la nota{" "}
+            <span>
+              {palabras} palabras · {propias} propias (sin citas)
+            </span>
           </div>
           {editor ? (
             <div className={s.editor}>
@@ -311,12 +421,100 @@ export function EditorNota({
           ) : (
             <p>Cargando el editor…</p>
           )}
+
+          <section className={s.fuentesEditor} aria-labelledby="pregunta-titulo">
+            <h2 id="pregunta-titulo">Pregunta rápida (opcional)</h2>
+            <p className={s.ayudaSeccion}>
+              Va al final del texto. El lector ve los resultados al votar, siempre con la leyenda &quot;Sondeo no
+              representativo; no es una encuesta&quot;. No se publica como dato en las notas.
+            </p>
+            {campos.pregunta ? (
+              <>
+                <Campo etiqueta="Pregunta" id="f-pregunta">
+                  <Entrada
+                    id="f-pregunta"
+                    value={campos.pregunta.pregunta}
+                    maxLength={160}
+                    readOnly={soloLectura}
+                    onChange={(e) => cambiar("pregunta", { ...campos.pregunta!, pregunta: e.target.value })}
+                  />
+                </Campo>
+                {campos.pregunta.opciones.map((o, i) => (
+                  <Campo key={i} etiqueta={`Opción ${i + 1}`} id={`f-opcion-${i}`}>
+                    <Entrada
+                      id={`f-opcion-${i}`}
+                      value={o}
+                      maxLength={60}
+                      readOnly={soloLectura}
+                      onChange={(e) =>
+                        cambiar("pregunta", {
+                          ...campos.pregunta!,
+                          opciones: campos.pregunta!.opciones.map((x, j) => (j === i ? e.target.value : x)),
+                        })
+                      }
+                    />
+                  </Campo>
+                ))}
+                {!soloLectura ? (
+                  <div className={estilos.fila}>
+                    {campos.pregunta.opciones.length < 4 ? (
+                      <button
+                        type="button"
+                        className={estilos.botonTexto}
+                        onClick={() => cambiar("pregunta", { ...campos.pregunta!, opciones: [...campos.pregunta!.opciones, ""] })}
+                      >
+                        + Agregar opción
+                      </button>
+                    ) : null}
+                    {campos.pregunta.opciones.length > 2 ? (
+                      <button
+                        type="button"
+                        className={estilos.botonTexto}
+                        onClick={() => cambiar("pregunta", { ...campos.pregunta!, opciones: campos.pregunta!.opciones.slice(0, -1) })}
+                      >
+                        Quitar la última opción
+                      </button>
+                    ) : null}
+                    <button type="button" className={estilos.botonTexto} onClick={() => cambiar("pregunta", null)}>
+                      Quitar la pregunta
+                    </button>
+                  </div>
+                ) : null}
+              </>
+            ) : !soloLectura ? (
+              <button type="button" className={estilos.botonTexto} onClick={() => cambiar("pregunta", { pregunta: "", opciones: ["", ""] })}>
+                + Agregar pregunta rápida
+              </button>
+            ) : (
+              <p className={s.dato}>Sin pregunta.</p>
+            )}
+          </section>
+
+          <EditorFuentes fuentes={campos.fuentes} alCambiar={(f) => cambiar("fuentes", f)} deshabilitado={soloLectura} />
+          {textoArea(
+            "metodo",
+            "Cómo hicimos esta nota (opcional)",
+            "Fuentes consultadas, documentos revisados, a quién buscamos y quién no respondió. Se muestra al pie.",
+            1500,
+          )}
         </div>
 
         <aside className={s.lateral} aria-label="Datos de la nota">
           <section className={s.panel}>
             <h2>Publicación</h2>
             {nota.publicadaEnTexto ? <p className={s.dato}>Publicada: {nota.publicadaEnTexto}</p> : null}
+            <p className={s.dato}>
+              {propias} palabras propias{propias < PISO_PALABRAS ? ` (mínimo ${PISO_PALABRAS} o marcarla como Breve)` : ""}
+            </p>
+            <label className={s.casillaBreve}>
+              <input
+                type="checkbox"
+                checked={campos.esBreve}
+                disabled={soloLectura}
+                onChange={(e) => cambiar("esBreve", e.target.checked)}
+              />{" "}
+              Breve (menos de {PISO_PALABRAS} palabras propias; fuera del sitemap de noticias)
+            </label>
             {nota.rutaPublica && nota.estado === "PUBLICADA" ? (
               <p className={s.dato}>
                 <a href={nota.rutaPublica} target="_blank" rel="noopener">

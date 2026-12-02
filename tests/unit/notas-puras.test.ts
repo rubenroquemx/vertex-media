@@ -68,6 +68,10 @@ describe("checklist de publicación", () => {
     seccionId: "s1",
     numEtiquetas: 2,
     imagen: { alt: "Pleno del Congreso", credito: "Foto: Congreso de Tabasco", origen: "OFICIAL", ancho: 1600 },
+    bloques: [{ tipo: "puntosClave", titulo: "", puntos: ["Uno", "Dos", "Tres"] }],
+    palabrasPropias: 320,
+    esBreve: false,
+    queFaltaSaber: null,
   };
 
   it("aprueba una nota completa (el SEO no bloquea en la fase 1)", () => {

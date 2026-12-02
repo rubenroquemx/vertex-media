@@ -519,3 +519,236 @@
   color: var(--opinion-ink);
   font-size: 0.85rem;
 }
+
+/* ───── Fase 2: La lectura de Vertex, bloques infográficos y fuentes ───── */
+
+.lecturaEditor,
+.bloquesEditor,
+.fuentesEditor {
+  margin: 1.5rem 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.lecturaEditor {
+  background: var(--accent-tint);
+  border-color: #b9d3d8;
+}
+
+.lecturaEditor h2,
+.bloquesEditor h2,
+.fuentesEditor h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.ayudaSeccion {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+@media (min-width: 768px) {
+  .lecturaEditor .camposFijos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.camposFila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0 0.75rem;
+}
+
+.grupos {
+  border: 0;
+  padding: 0;
+  margin: 0.5rem 0 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.grupos legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.grupos label,
+.casillaBreve,
+.casillaBloque {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--tap);
+  font-size: 0.9rem;
+}
+
+.grupos input,
+.casillaBreve input,
+.casillaBloque input {
+  width: 20px;
+  height: 20px;
+}
+
+.bloqueEditor {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  background: var(--paper);
+}
+
+.cabeceraBloque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.accionesBloque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.accionesBloque button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.accionesBloque button:disabled {
+  opacity: 0.4;
+}
+
+.accionesBloque .quitarBloque {
+  padding: 0 0.75rem;
+  color: var(--check-false);
+  border-color: var(--check-false);
+}
+
+.selectPequeno {
+  min-height: var(--tap);
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  background: #fff;
+  padding: 0 0.5rem;
+}
+
+.cuerpoBloque {
+  display: grid;
+  gap: 1rem;
+  padding: 0.75rem;
+}
+
+@media (min-width: 1280px) {
+  .cuerpoBloque {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.formBloque {
+  min-width: 0;
+}
+
+.previaBloque {
+  min-width: 0;
+}
+
+.errorBloque {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px dashed var(--check-mislead);
+  border-radius: 6px;
+  color: var(--check-mislead);
+  font-size: 0.9rem;
+}
+
+.campoBloque {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}
+
+.campoBloque label {
+  font-weight: 600;
+}
+
+.campoBloque small {
+  color: var(--ink-2);
+}
+
+.campoBloque textarea {
+  min-height: 4rem;
+}
+
+.filasBloque {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.filasBloque legend {
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0 0.25rem;
+}
+
+.filaBloque {
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 0;
+}
+
+.filaBloque:last-of-type {
+  border-bottom: 0;
+}
+
+.municipiosBloque {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0 0.75rem;
+}
+
+.agregarBloque {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.agregarBloque label {
+  width: 100%;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.agregarBloque select {
+  width: auto;
+  flex: 1;
+  min-width: 12rem;
+}
+
+.fuenteEditor {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+}
+
+.fuenteEditor legend {
+  font-weight: 700;
+  font-size: 0.85rem;
+}

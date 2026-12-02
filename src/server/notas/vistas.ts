@@ -26,7 +26,18 @@ export function mediaInfo(m: Media): MediaInfo {
 export async function datosEditor(id: string, usuario: { id: string; rol: Rol }) {
   const n = await prisma.article.findFirst({
     where: { id, deletedAt: null },
-    include: { tags: { select: { id: true } }, imagen: true, seccion: { select: { slug: true } }, autor: { select: { nombre: true } } },
+    include: {
+      tags: { select: { id: true } },
+      imagen: true,
+      seccion: { select: { slug: true } },
+      autor: { select: { nombre: true } },
+      polls: { where: { activa: true, deletedAt: null }, take: 1, orderBy: { createdAt: "desc" } },
+      fuentes: {
+        where: { deletedAt: null },
+        orderBy: { createdAt: "asc" },
+        include: { enfoque: { select: { enfoque: true, justificacion: true } } },
+      },
+    },
   });
   if (!n) return null;
 
@@ -57,6 +68,27 @@ export async function datosEditor(id: string, usuario: { id: string; rol: Rol })
     programadaPara: n.programadaPara ? aLocalCdmx(n.programadaPara) : null,
     publicadaEnTexto: n.publicadaEn ? formatearFechaHora(n.publicadaEn) : null,
     motivoRetiro: n.motivoRetiro,
+    impactoTabasco: n.impactoTabasco,
+    impactoNacional: n.impactoNacional,
+    gruposAfectados: n.gruposAfectados,
+    queFaltaSaber: n.queFaltaSaber ?? "",
+    bloques: Array.isArray(n.bloques) ? (n.bloques as unknown[]) : [],
+    esBreve: n.esBreve,
+    metodo: n.metodo ?? "",
+    pregunta: n.polls[0]
+      ? {
+          pregunta: n.polls[0].pregunta,
+          opciones: Array.isArray(n.polls[0].opciones) ? (n.polls[0].opciones as unknown[]).map(String) : [],
+        }
+      : null,
+    fuentes: n.fuentes.map((f) => ({
+      id: f.id,
+      url: f.url,
+      medio: f.medio,
+      queDatoAporta: f.queDatoAporta ?? "",
+      enfoque: f.enfoque?.enfoque ?? null,
+      justificacion: f.enfoque?.justificacion ?? "",
+    })),
   };
   const opciones: OpcionesEditor = {
     secciones,

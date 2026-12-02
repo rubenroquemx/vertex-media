@@ -21,6 +21,13 @@ export const LIMITES = {
   segundoFactor: { nombre: "2fa", maximo: 10, ventanaSeg: 15 * 60 },
   invitacion: { nombre: "invitacion", maximo: 10, ventanaSeg: 60 * 60 },
   subida: { nombre: "subida", maximo: 60, ventanaSeg: 60 * 60 },
+  // Portal público (13.1: boletín, votos, búsqueda, "¿Te fue útil?" y eventos de lectura)
+  evento: { nombre: "evento", maximo: 200, ventanaSeg: 10 * 60 },
+  util: { nombre: "util", maximo: 20, ventanaSeg: 60 * 60 },
+  voto: { nombre: "voto", maximo: 30, ventanaSeg: 60 * 60 },
+  busqueda: { nombre: "busqueda", maximo: 60, ventanaSeg: 60 },
+  boletin: { nombre: "boletin", maximo: 5, ventanaSeg: 60 * 60 },
+  contacto: { nombre: "contacto", maximo: 5, ventanaSeg: 60 * 60 },
 } satisfies Record<string, ReglaLimite>;
 
 export interface ResultadoLimite {

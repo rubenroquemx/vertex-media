@@ -1,0 +1,39 @@
+.mapa {
+  width: 100%;
+  height: auto;
+  display: block;
+  font-family: var(--font-sans);
+}
+
+.casilla rect {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+
+.casilla text {
+  fill: var(--ink-2);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.activo rect {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.activo text {
+  fill: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.activo .dato {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+a:focus-visible rect,
+a:hover rect {
+  stroke: var(--ink);
+  stroke-width: 3;
+}

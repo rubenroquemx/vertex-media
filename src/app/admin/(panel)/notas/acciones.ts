@@ -15,6 +15,7 @@ import { actualizarDatosMedia, esquemaDatosMediaBorrador } from "@/server/media/
 import { desdeLocalCdmx } from "@/lib/fechas";
 import type { PuntoChecklist } from "@/lib/notas/checklist";
 import { invalidarPortal } from "@/server/portal/cache";
+import { prisma } from "@/server/db";
 
 /**
  * Acciones del editor de notas. Todas: sesión, token CSRF, validación con Zod y permisos
@@ -78,8 +79,9 @@ export async function guardarNota(entrada: {
         cambioPublicado: esquemaCambio.parse(entrada.cambioPublicado),
       },
     );
-    if (entrada.manual) invalidarPortal();
-    return { ok: true, ...r };
+    // Solo lo que ya está en el portal invalida su caché (un borrador no cambia nada público).
+    if (r.publica) invalidarPortal();
+    return { ok: true, version: r.version, slug: r.slug };
   } catch (e) {
     return fallo(e);
   }
@@ -131,7 +133,7 @@ export async function restaurarVersion(formData: FormData) {
   const numero = z.coerce.number().int().positive().parse(formData.get("numero"));
   await notas.restaurar({ id: s.usuario.id, rol: s.usuario.rol }, notaId, numero);
   invalidarPortal();
-  redirect(`/admin/notas/${notaId}`);
+  redirect(`/admin/notas/${notaId}?v=r${numero}-${Date.now().toString(36)}`);
 }
 
 /** Latido del editor abierto: regresa quién más tiene la nota abierta. */
@@ -169,7 +171,9 @@ export async function guardarDatosImagen(entrada: { csrf: string; id: string; da
       id.parse(entrada.id),
       datos.data,
     );
-    invalidarPortal();
+    // Solo si la foto ya está en una nota publicada cambia algo en el portal.
+    const enUso = await prisma.article.count({ where: { imagenId: id.parse(entrada.id), estado: "PUBLICADA", deletedAt: null } });
+    if (enUso > 0) invalidarPortal();
     return { ok: true };
   } catch (e) {
     if (e instanceof Error && !(e instanceof z.ZodError) && !(e instanceof PermisoDenegado) && !(e instanceof ErrorNota)) {

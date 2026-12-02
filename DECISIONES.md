@@ -47,6 +47,19 @@ Registro de lo que `SPEC.md` no dice o donde dos partes se contradicen. Formato:
 | D40 | 2026-12-01 | 12.4, 13.1 | **Resuelve A1.** El portal sigue generándose en cada visita con CSP con nonce (sin `'unsafe-inline'`), pero las consultas a la base se guardan en caché de Next.js (`unstable_cache`, etiqueta `portal`) y se invalidan todas juntas al publicar, corregir, retirar o cambiar secciones y etiquetas. El worker avisa a la web con una firma HMAC (`/api/interno/revalidar`) cuando publica notas programadas. Vida máxima del caché: 5 minutos. | El SRI de Next.js es experimental y la documentación de Next.js 16 lo limita a scripts de archivo: el contenido de la página va en scripts en línea que la CSP con `'self'` bloquearía. Las páginas cacheadas además se generan al construir la imagen, donde no hay base de datos. Así se cumple 13.1 al pie de la letra y la lectura de la base, que es lo costoso, queda en caché. Sustituye la propuesta 1.1 de `PLAN-FASE-2.md`. |
 | D16 | 2026-11-30 | 2 | Fuentes Inter y Source Serif 4 autoalojadas desde los paquetes `@fontsource-variable` (no `next/font/google`). | `next/font/google` descarga de Google al construir; así la construcción no depende de la red. |
 
+## Fase 2 (plan aprobado por Rubén el 1 de diciembre de 2026, `PLAN-FASE-2.md`)
+
+| # | Fecha | Sección | Decisión | Por qué |
+| --- | --- | --- | --- | --- |
+| D41 | 2026-12-01 | 10.5 | Los bloques infográficos viven en el campo `bloques` de la nota y se editan con un formulario por bloque y vista previa en vivo, no como nodos dentro del texto de TipTap. | El orden de la página es fijo (Lectura de Vertex → bloques → texto), así que no van entre párrafos. Un solo JSON validado con Zod sirve para el editor, el portal y la IA de la Fase 5. |
+| D42 | 2026-12-01 | 10.5 | Tope de Breves: la primera Breve del día siempre se puede publicar; después, máximo el porcentaje del ajuste (30%) contando la que se publica. Se revisa al publicar y al programar. | Leído al pie de la letra, el 30% bloquearía la primera nota del día si es Breve (sería el 100%). |
+| D43 | 2026-12-01 | 10, 10.5 | El mapa de Tabasco es esquemático: una casilla por municipio en su posición aproximada, con la lista en texto al lado. | No hay datos geográficos en el proyecto; el mapa interactivo con datos es de fases siguientes (SPEC 10). |
+| D44 | 2026-12-01 | 10.1 | La pregunta rápida va al terminar el texto, antes de "¿Te fue útil?". | "Qué sigue" ahora vive dentro de La lectura de Vertex, arriba; poner ahí la pregunta interrumpiría la lectura. |
+| D45 | 2026-12-01 | 13.1 | Sin atributos `style` en el HTML: las barras (votación, comparativa, enfoques, resultados) se dibujan en SVG con atributos y clases. | La CSP con nonce bloquea los estilos en línea en producción; las barras salían vacías. |
+| D46 | 2026-12-01 | 9 | El editor solo se vuelve a montar al cambiar de estado o al restaurar una versión, no en cada guardado. Guardar un borrador no invalida el caché del portal; solo lo publicado. | Al invalidar el caché, Next.js refresca la pantalla y se perdía el aviso "Guardado". |
+| D47 | 2026-12-01 | 14.3 | Ícono provisional (una "V" blanca sobre tinta) en `icon.svg`, `apple-icon.png` y el manifiesto, hasta tener el logo monocromático en SVG. | Rubén aún no entrega el logo. |
+| D48 | 2026-12-01 | 4, 10 | Campos nuevos: `Article` (impactos, grupos afectados, qué falta saber, bloques, palabras propias, Breve, "Cómo hicimos esta nota", historias), `Tag` (cargo y foto para fichas), `User` (cargo y redes) y la tabla `CoverageLean`. "Cómo hicimos esta nota" es el campo `metodo`. | SPEC 10 lo pide en la plantilla y no dice dónde se guarda. |
+
 ## Avisos para Rubén
 
 | # | Fecha | Sección | Asunto | Propuesta |

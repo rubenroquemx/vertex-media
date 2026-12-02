@@ -483,6 +483,33 @@
   line-height: 1.5;
 }
 
+.antetitulo {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.tarjeta .titularDestacado {
+  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+  line-height: 1.08;
+}
+
+.tarjeta[data-variante="destacada"] .bajadaTarjeta {
+  font-size: 1.1rem;
+}
+
+.tarjeta[data-variante="lista"] {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  gap: 0.35rem;
+}
+
+.tarjeta[data-variante="lista"] h3 {
+  font-size: 1.05rem;
+}
+
 .metaTarjeta {
   font-size: 13px;
   color: var(--ink-2);

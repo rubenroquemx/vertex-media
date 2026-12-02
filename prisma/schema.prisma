@@ -93,6 +93,12 @@ enum OrigenMedia {
   IA_ILUSTRACION
 }
 
+enum EnfoqueCobertura {
+  FAVORABLE
+  NEUTRAL
+  CRITICO
+}
+
 enum CanalAuditoria {
   PANEL
   MCP
@@ -117,6 +123,9 @@ model User {
   fotoId             String?   @db.Uuid
   foto               Media?    @relation("FotoAutor", fields: [fotoId], references: [id], onDelete: SetNull)
   bio                String?   @db.VarChar(300)
+  cargo              String?   @db.VarChar(120)
+  // Redes del autor para /autor y /equipo (14.1): { x, facebook, instagram, ... } solo https.
+  redes              Json      @default("{}")
 
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
@@ -134,6 +143,7 @@ model User {
   invitacionesHechas  Invitation[]         @relation("InvitacionCreador")
   auditoria           AuditLog[]
   mediaSubida         Media[]              @relation("MediaSubidaPor")
+  enfoquesRevisados   CoverageLean[]       @relation("EnfoqueRevisadoPor")
 }
 
 // ─────────────────────────────── Recolector (se usa desde la Fase 4) ───────────────────────────────
@@ -248,6 +258,21 @@ model Article {
   tiempoLectura  Int                      @default(0)
   origen         OrigenNota               @default(MANUAL)
   iaUsada        Boolean                  @default(false)
+  // La lectura de Vertex (10.4); en la Fase 2 la llena el editor a mano.
+  impactoTabasco     Int?
+  impactoNacional    Int?
+  gruposAfectados    String[]                 @default([])
+  queFaltaSaber      String?
+  // Bloques infográficos (10.5): JSON validado con Zod (src/lib/notas/bloques.ts).
+  bloques            Json                     @default("[]")
+  // Palabras propias del texto, sin citas entrecomilladas (10.5); se calcula al guardar.
+  palabrasPropias    Int                      @default(0)
+  esBreve            Boolean                  @default(false)
+  // "Cómo hicimos esta nota" (10): fuentes consultadas, documentos y a quién se buscó.
+  metodo             String?
+  // Historias del día (10.2)
+  incluirEnHistorias Boolean                  @default(false)
+  tituloCorto        String?                  @db.VarChar(90)
   // Se incrementa en cada guardado; evita que un autoguardado pise la edición de otra persona.
   version        Int                      @default(1)
   // Búsqueda de texto completo en español: columna generada en la migración (no la escribe la app).
@@ -264,6 +289,7 @@ model Article {
   aiJobs     AiJob[]
   polls      Poll[]
   feedback   ArticleFeedback[]
+  enfoques   CoverageLean[]
 
   @@index([estado, publicadaEn])
   @@index([estado, programadaPara])
@@ -301,6 +327,26 @@ model ArticleSource {
   url           String
   medio         String
   queDatoAporta String?
+  enfoque       CoverageLean?
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([articleId])
+}
+
+// "Cómo lo cuentan los medios" (10.4): enfoque de cada fuente hacia el actor principal. Fase 2: a mano.
+model CoverageLean {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  articleId       String           @db.Uuid
+  article         Article          @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  articleSourceId String           @unique @db.Uuid
+  articleSource   ArticleSource    @relation(fields: [articleSourceId], references: [id], onDelete: Cascade)
+  enfoque         EnfoqueCobertura
+  justificacion   String           @db.VarChar(200)
+  revisadoPorId   String?          @db.Uuid
+  revisadoPor     User?            @relation("EnfoqueRevisadoPor", fields: [revisadoPorId], references: [id], onDelete: SetNull)
 
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
@@ -338,6 +384,10 @@ model Tag {
   slug        String  @unique
   tipo        TipoTag
   descripcion String?
+  // Fichas de PERSONA e INSTITUCION (10): cargo y foto.
+  cargo       String?  @db.VarChar(160)
+  fotoId      String?  @db.Uuid
+  foto        Media?   @relation("FotoEtiqueta", fields: [fotoId], references: [id], onDelete: SetNull)
 
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
@@ -370,8 +420,9 @@ model Media {
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt DateTime? @db.Timestamptz(3)
 
-  notas   Article[] @relation("ImagenNota")
-  autores User[]    @relation("FotoAutor")
+  notas     Article[] @relation("ImagenNota")
+  autores   User[]    @relation("FotoAutor")
+  etiquetas Tag[]     @relation("FotoEtiqueta")
 }
 
 model Subscriber {

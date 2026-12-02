@@ -1,0 +1,425 @@
+/* Herramientas del lector en la nota (SPEC 10 y 10.1). */
+
+.barraLectura {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  transform: translateY(-110%);
+  transition: transform 0.2s ease;
+}
+
+.barraLectura[data-visible="true"] {
+  transform: none;
+}
+
+.barraContenido {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0.25rem 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 14px;
+}
+
+.coberturaNac,
+.coberturaTab {
+  flex: none;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.coberturaTab {
+  color: var(--accent);
+}
+
+.titularBarra {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-serif);
+  font-weight: 700;
+}
+
+.seguirBarra {
+  flex: none;
+  font-weight: 700;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+}
+
+.botonAjustes {
+  flex: none;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  background: #fff;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.pistaProgreso {
+  display: block;
+  height: 3px;
+  background: var(--surface);
+}
+
+.progreso {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.ajustes {
+  position: absolute;
+  right: 2rem;
+  top: 100%;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(26 29 33 / 14%);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 16rem;
+}
+
+.ajustes[hidden] {
+  display: none;
+}
+
+.ajustesTitulo {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.fila button,
+.opciones button,
+.formUtil button {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 1rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 22px;
+  background: #fff;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fila button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  font-size: 14px;
+}
+
+.casilla input {
+  width: 20px;
+  height: 20px;
+}
+
+/* Escuchar · Guardar · Compartir */
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+}
+
+.herramientas > button,
+.compartirContenedor > button {
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1px solid var(--ink-2);
+  border-radius: 22px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.herramientas > button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.compartirContenedor {
+  position: relative;
+}
+
+.menuCompartir {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(26 29 33 / 14%);
+  min-width: 12rem;
+}
+
+.menuCompartir a,
+.menuCompartir button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.menuCompartir a:hover,
+.menuCompartir button:hover {
+  background: var(--surface);
+}
+
+/* Barra inferior fija en el celular */
+.barraInferior {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .barraInferior {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 35;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: #fff;
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .barraInferior > button,
+  .barraInferior > a,
+  .barraInferior .compartirContenedor > button {
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .barraInferior .menuCompartir {
+    top: auto;
+    bottom: calc(100% + 0.25rem);
+  }
+
+  .barraContenido {
+    padding: 0.25rem 1rem;
+  }
+
+  .seguirBarra {
+    display: none;
+  }
+
+  .ajustes {
+    right: 1rem;
+  }
+}
+
+/* Glosario y fichas */
+.termino {
+  position: relative;
+}
+
+.terminoGlosario,
+.terminoFicha {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline dotted var(--accent) 2px;
+  text-underline-offset: 4px;
+}
+
+.terminoFicha {
+  text-decoration-style: solid;
+}
+
+.emergente {
+  position: absolute;
+  z-index: 25;
+  left: 0;
+  top: calc(100% + 0.4rem);
+  width: min(20rem, 80vw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(26 29 33 / 14%);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.emergente[hidden] {
+  display: none;
+}
+
+.emergenteTipo {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.emergenteSub {
+  color: var(--ink-2);
+}
+
+.emergente a {
+  font-weight: 700;
+}
+
+/* ¿Te fue útil? y pregunta rápida */
+.util,
+.pregunta {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0;
+  font-family: var(--font-sans);
+  background: #fff;
+}
+
+.util h2,
+.pregunta h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}
+
+.respuesta {
+  margin: 0.5rem 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.formUtil {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.formUtil label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.formUtil textarea {
+  width: 100%;
+  min-height: 5rem;
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+
+.preguntaTipo {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.resultados li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.pistaResultado {
+  display: block;
+  width: 100%;
+  height: 10px;
+  background: var(--surface);
+  border-radius: 5px;
+}
+
+.rellenoResultado {
+  fill: var(--accent);
+}
+
+.totalVotos {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.leyenda {
+  margin: 0.75rem 0 0;
+  font-size: 12px;
+  color: var(--ink-2);
+}

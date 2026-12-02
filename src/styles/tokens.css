@@ -16,6 +16,9 @@
   --check-true: #1f5662;
   --check-mislead: #7a4f00;
   --check-false: #9b1c14;
+  /* "Cómo lo cuentan los medios" (10.4): favorable = petróleo claro, neutral = gris; crítico usa --check-mislead. */
+  --lean-favorable: #6fa3ae;
+  --lean-neutral: #a7aba4;
 
   --font-serif: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;

@@ -46,10 +46,19 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   await page.getByLabel("Titular").fill("El Congreso de Tabasco aprueba la reforma electoral");
   await page.getByLabel("Bajada").fill("La votación fue de 25 a 10 en el pleno.");
   await page.getByLabel("Qué pasó").fill("El pleno aprobó la reforma.");
-  await page.getByLabel("Por qué importa").fill("Cambia las reglas para 2027.");
+  await page.getByLabel("Por qué te importa").fill("Cambia las reglas para 2027.");
   await page.getByLabel("Qué sigue").fill("Se publicará en el Periódico Oficial.");
   await page.getByRole("textbox", { name: "Cuerpo de la nota" }).click();
   await page.keyboard.type("El pleno del Congreso aprobó la reforma con 25 votos a favor y 10 en contra.");
+
+  // Fase 2: un bloque infográfico (obligatorio en Información) y, con un texto corto, la marca de Breve.
+  await page.getByLabel("Agregar bloque").selectOption("puntosClave");
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  await page.getByLabel("Punto 1", { exact: true }).fill("La reforma se aprobó 25 a 10");
+  await page.getByLabel("Punto 2", { exact: true }).fill("Cambia las reglas para 2027");
+  await page.getByLabel("Punto 3", { exact: true }).fill("Falta su publicación oficial");
+  await expect(page.getByRole("region", { name: "Bloques infográficos" }).getByText("Cambia las reglas para 2027")).toBeVisible();
+  await page.getByRole("checkbox", { name: /Breve \(menos de/ }).check();
 
   await page.getByLabel("Cobertura").selectOption("TABASCO");
   await page.getByLabel("Sección").selectOption({ label: "Congresos" });
@@ -91,12 +100,23 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
 
   const publica = await request.get(rutaNota);
   expect(publica.status()).toBe(200);
-  expect(await publica.text()).toContain("El Congreso de Tabasco aprueba la reforma electoral");
+  const html = await publica.text();
+  expect(html).toContain("El Congreso de Tabasco aprueba la reforma electoral");
+  expect(html).toContain("La lectura de Vertex");
+  expect(html).toContain("Cambia las reglas para 2027");
+  // Etiquetas para redes (14.3)
+  expect(html).toContain('property="og:type" content="article"');
 
   // La nota pública sin errores de accesibilidad (SPEC 15)
   const vista = await page.context().newPage();
+  // La CSP con nonce no debe bloquear nada de la nota (13.1): ni scripts ni estilos en línea.
+  const bloqueos: string[] = [];
+  vista.on("console", (m) => {
+    if (m.type() === "error" && /Content Security Policy/.test(m.text())) bloqueos.push(m.text());
+  });
   await vista.goto(rutaNota);
   expect(await fallasAxe(vista)).toEqual([]);
+  expect(bloqueos).toEqual([]);
   await vista.close();
 
   // Corrección pública
@@ -129,10 +149,14 @@ test("ADMIN: programar una nota a una hora futura", async ({ page }) => {
   await page.getByLabel("Titular").fill("El Cabildo de Centro sesiona el viernes");
   await page.getByLabel("Bajada").fill("Se discutirá el presupuesto municipal.");
   await page.getByLabel("Qué pasó").fill("Se convocó a sesión.");
-  await page.getByLabel("Por qué importa").fill("Define el gasto del año.");
+  await page.getByLabel("Por qué te importa").fill("Define el gasto del año.");
   await page.getByLabel("Qué sigue").fill("La votación del viernes.");
   await page.getByRole("textbox", { name: "Cuerpo de la nota" }).click();
   await page.keyboard.type("El Cabildo sesionará el viernes para revisar el presupuesto.");
+  await page.getByLabel("Agregar bloque").selectOption("proceso");
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  await page.getByLabel("Título del bloque").fill("Presupuesto municipal");
+  await page.getByRole("checkbox", { name: /Breve \(menos de/ }).check();
   await page.getByLabel("Cobertura").selectOption("TABASCO");
   await page.getByLabel("Sección").selectOption({ label: "Congresos" });
   await page.getByLabel("Tipo de contenido").selectOption("INFORMACION");

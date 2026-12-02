@@ -1,0 +1,70 @@
+import "server-only";
+import type { Metadata } from "next";
+import type { DatosPlantilla } from "@/components/nota/PlantillaNota";
+import { env } from "@/server/env";
+
+/**
+ * Etiquetas para redes en cada página (SPEC 14.3): Open Graph, artículo y X. Todas las URLs absolutas salen de
+ * SITE_URL. La imagen social de 1200×630 y la tarjeta tipográfica de respaldo llegan con la fototeca.
+ */
+
+export function urlAbsoluta(ruta: string): string {
+  return new URL(ruta, env().SITE_URL).toString();
+}
+
+const recortar = (t: string, max: number) => (t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`);
+
+export function metadatosNota(n: DatosPlantilla, medio: string): Metadata {
+  const url = n.ruta ? urlAbsoluta(n.ruta) : undefined;
+  const descripcion = recortar(n.bajada ?? n.lectura.porQueImporta ?? n.titular, 160);
+  const imagen = n.imagen
+    ? [{ url: urlAbsoluta(n.imagen.src), width: Math.min(1200, n.imagen.ancho), alt: n.imagen.alt }]
+    : undefined;
+  const temas = n.etiquetas.map((t) => t.nombre);
+  return {
+    title: { absolute: `${recortar(n.titular, 65)} | ${medio}` },
+    description: descripcion,
+    alternates: url ? { canonical: url } : undefined,
+    robots: { index: true, follow: true, "max-image-preview": "large" },
+    openGraph: {
+      type: "article",
+      locale: "es_MX",
+      siteName: medio,
+      title: n.titular,
+      description: descripcion,
+      url,
+      images: imagen,
+      publishedTime: n.publicadaEn ?? undefined,
+      modifiedTime: n.actualizadaEn ?? n.publicadaEn ?? undefined,
+      section: n.seccion?.nombre,
+      tags: temas,
+      authors: [urlAbsoluta(`/autor/${n.autor.slug}`)],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: n.titular,
+      description: descripcion,
+      images: imagen?.map((i) => ({ url: i.url, alt: i.alt })),
+    },
+  };
+}
+
+/** Metadatos de páginas que no son nota (listados, páginas fijas). */
+export function metadatosPagina(opciones: { titulo: string; descripcion: string; ruta: string; medio: string; indexar?: boolean }): Metadata {
+  const url = urlAbsoluta(opciones.ruta);
+  return {
+    title: { absolute: `${opciones.titulo} | ${opciones.medio}` },
+    description: opciones.descripcion,
+    alternates: { canonical: url },
+    robots: opciones.indexar === false ? { index: false, follow: true } : { index: true, follow: true, "max-image-preview": "large" },
+    openGraph: {
+      type: "website",
+      locale: "es_MX",
+      siteName: opciones.medio,
+      title: opciones.titulo,
+      description: opciones.descripcion,
+      url,
+    },
+    twitter: { card: "summary_large_image", title: opciones.titulo, description: opciones.descripcion },
+  };
+}

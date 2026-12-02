@@ -3,6 +3,10 @@ import type { Prisma, PrismaClient, Rol } from "@/generated/prisma/client";
 import { Cobertura, TipoNota } from "@/generated/prisma/enums";
 import { esquemaDocumento, textoPlano, tiempoLectura, type NodoTipTap } from "@/lib/notas/documento";
 import { checklistAprobado, revisarChecklist, type PuntoChecklist } from "@/lib/notas/checklist";
+import { TIPOS_BLOQUE } from "@/lib/notas/bloques";
+import { esGrupo, MAX_GRUPOS, palabrasPropias } from "@/lib/notas/lectura";
+import { enlaceSeguro } from "@/lib/notas/urls";
+import { inicioDelDia } from "@/lib/fechas";
 import { slugDisponible, slugNota } from "@/lib/slug";
 import { soloTexto } from "@/server/seguridad/limpiar";
 import { exigir, PermisoDenegado, puede, puedeEditarNota } from "@/server/permisos";
@@ -57,7 +61,63 @@ export const esquemaGuardar = z.object({
   municipioId: z.uuid().nullable().optional(),
   imagenId: z.uuid().nullable().optional(),
   tagIds: z.array(z.uuid()).max(30).default([]),
+  // La lectura de Vertex (10.4)
+  impactoTabasco: z.number().int().min(1).max(5).nullable().optional(),
+  impactoNacional: z.number().int().min(1).max(5).nullable().optional(),
+  gruposAfectados: z
+    .array(z.string().refine(esGrupo, "Grupo no válido."))
+    .max(MAX_GRUPOS, `Elige máximo ${MAX_GRUPOS} grupos.`)
+    .default([]),
+  queFaltaSaber: textoCorto(300),
+  // Bloques infográficos (10.5): se guardan aunque estén incompletos; el checklist exige que estén completos.
+  bloques: z
+    .array(z.looseObject({ tipo: z.enum(TIPOS_BLOQUE) }))
+    .max(4, "Una nota lleva máximo 4 bloques.")
+    .default([])
+    .refine((b) => JSON.stringify(b).length <= 40_000, "Los bloques son demasiado largos.")
+    .transform((b) => limpiarTextos(b) as typeof b),
+  esBreve: z.boolean().default(false),
+  metodo: textoCorto(1500),
+  incluirEnHistorias: z.boolean().default(false),
+  tituloCorto: textoCorto(90),
+  // Pregunta rápida opcional (10.1): de 2 a 4 opciones. null la desactiva.
+  pregunta: z
+    .object({
+      pregunta: z.string().trim().min(5, "Escribe la pregunta.").max(160).transform((v) => soloTexto(v)),
+      opciones: z
+        .array(z.string().trim().min(1, "Una opción está vacía.").max(60).transform((v) => soloTexto(v)))
+        .min(2, "La pregunta lleva de 2 a 4 opciones.")
+        .max(4, "La pregunta lleva de 2 a 4 opciones."),
+    })
+    .nullable()
+    .optional(),
+  // Fuentes al pie y su enfoque para "Cómo lo cuentan los medios" (10.4, versión manual).
+  fuentes: z
+    .array(
+      z.object({
+        id: z.uuid().optional(),
+        url: z
+          .string()
+          .trim()
+          .max(2000)
+          .refine((u) => /^https?:\/\//.test(u) && enlaceSeguro(u) !== null, "La fuente necesita una dirección web válida."),
+        medio: z.string().trim().min(1, "Escribe el nombre del medio.").max(120).transform((v) => soloTexto(v)),
+        queDatoAporta: textoCorto(300),
+        enfoque: z.enum(["FAVORABLE", "NEUTRAL", "CRITICO"]).nullable().optional(),
+        justificacion: textoCorto(200),
+      }),
+    )
+    .max(30)
+    .optional(),
 });
+
+/** Limpia de HTML todo texto dentro de un JSON (bloques). */
+function limpiarTextos(v: unknown): unknown {
+  if (typeof v === "string") return soloTexto(v);
+  if (Array.isArray(v)) return v.map(limpiarTextos);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiarTextos(x)]));
+  return v;
+}
 
 export type DatosGuardar = z.input<typeof esquemaGuardar>;
 
@@ -86,6 +146,13 @@ function instantanea(n: NotaCompleta) {
     imagenId: n.imagenId,
     tagIds: n.tags.map((t) => t.id).sort(),
     estado: n.estado,
+    impactoTabasco: n.impactoTabasco,
+    impactoNacional: n.impactoNacional,
+    gruposAfectados: n.gruposAfectados,
+    queFaltaSaber: n.queFaltaSaber,
+    bloques: n.bloques,
+    esBreve: n.esBreve,
+    metodo: n.metodo,
   };
 }
 
@@ -110,6 +177,10 @@ export function datosChecklist(n: NotaCompleta) {
     imagen: n.imagen
       ? { alt: n.imagen.alt, credito: n.imagen.credito, origen: n.imagen.origen, ancho: n.imagen.ancho }
       : null,
+    bloques: Array.isArray(n.bloques) ? n.bloques : [],
+    palabrasPropias: n.palabrasPropias,
+    esBreve: n.esBreve,
+    queFaltaSaber: n.queFaltaSaber,
   });
 }
 
@@ -158,6 +229,84 @@ export function crearServicioNotas(d: DependenciasNotas) {
     );
   }
 
+  /** Reemplaza las fuentes de la nota: actualiza las que traen id, crea las nuevas y borra las que ya no vienen. */
+  async function guardarFuentes(
+    tx: Prisma.TransactionClient,
+    articleId: string,
+    fuentes: NonNullable<z.output<typeof esquemaGuardar>["fuentes"]>,
+    actor: Actor,
+  ) {
+    const actuales = await tx.articleSource.findMany({ where: { articleId, deletedAt: null }, select: { id: true } });
+    const conservar = new Set(fuentes.flatMap((f) => (f.id ? [f.id] : [])));
+    const quitar = actuales.filter((a) => !conservar.has(a.id)).map((a) => a.id);
+    if (quitar.length) await tx.articleSource.deleteMany({ where: { id: { in: quitar } } });
+    const validas = new Set(actuales.map((a) => a.id));
+    for (const f of fuentes) {
+      const datosFuente = { url: enlaceSeguro(f.url)!, medio: f.medio, queDatoAporta: f.queDatoAporta ?? null };
+      const fuente =
+        f.id && validas.has(f.id)
+          ? await tx.articleSource.update({ where: { id: f.id }, data: datosFuente })
+          : await tx.articleSource.create({ data: { ...datosFuente, articleId } });
+      if (f.enfoque) {
+        const enfoque = { enfoque: f.enfoque, justificacion: f.justificacion ?? "", revisadoPorId: actor.id, deletedAt: null };
+        await tx.coverageLean.upsert({
+          where: { articleSourceId: fuente.id },
+          update: enfoque,
+          create: { ...enfoque, articleId, articleSourceId: fuente.id },
+        });
+      } else {
+        await tx.coverageLean.deleteMany({ where: { articleSourceId: fuente.id } });
+      }
+    }
+  }
+
+  /** Pregunta rápida: una activa por nota. Con votos ya no cambian las opciones (los resultados dejarían de cuadrar). */
+  async function guardarPregunta(
+    tx: Prisma.TransactionClient,
+    articleId: string,
+    p: { pregunta: string; opciones: string[] } | null,
+  ) {
+    const actual = await tx.poll.findFirst({
+      where: { articleId, activa: true, deletedAt: null },
+      include: { _count: { select: { votos: true } } },
+    });
+    if (!p) {
+      if (actual) await tx.poll.update({ where: { id: actual.id }, data: { activa: false } });
+      return;
+    }
+    if (!actual) {
+      await tx.poll.create({ data: { articleId, pregunta: p.pregunta, opciones: p.opciones } });
+      return;
+    }
+    const mismas = JSON.stringify(actual.opciones) === JSON.stringify(p.opciones);
+    if (!mismas && actual._count.votos > 0) {
+      throw new ErrorNota("La pregunta rápida ya tiene votos: no se pueden cambiar sus opciones. Quítala y crea otra.");
+    }
+    await tx.poll.update({ where: { id: actual.id }, data: { pregunta: p.pregunta, opciones: p.opciones } });
+  }
+
+  /** Tope de Breves (10.5): máximo un porcentaje de las notas publicadas en el día (ajuste, 30% por omisión). */
+  async function revisarTopeBreves(n: NotaCompleta) {
+    if (!n.esBreve) return;
+    const desde = inicioDelDia(ahora());
+    const [ajuste, publicadasHoy, brevesHoy] = await Promise.all([
+      db.setting.findFirst({ where: { clave: "topeBrevesPorcentaje", deletedAt: null }, select: { valor: true } }),
+      db.article.count({ where: { estado: "PUBLICADA", publicadaEn: { gte: desde }, deletedAt: null, NOT: { id: n.id } } }),
+      db.article.count({
+        where: { estado: "PUBLICADA", esBreve: true, publicadaEn: { gte: desde }, deletedAt: null, NOT: { id: n.id } },
+      }),
+    ]);
+    const tope = typeof ajuste?.valor === "number" ? ajuste.valor : 30;
+    // Breves permitidas contando la que se va a publicar; la primera del día siempre pasa (DECISIONES D42).
+    const permitidas = Math.max(1, Math.floor(((publicadasHoy + 1) * tope) / 100));
+    if (brevesHoy + 1 > permitidas) {
+      throw new ErrorNota(
+        `Se llegó al tope de Breves del día (${tope}% de lo publicado). Amplía la nota a 300 palabras propias o publícala más tarde.`,
+        "checklist",
+      );
+    }
+  }
+
   async function revalidar(rutas: Array<string | null>) {
     const validas = rutas.filter((r): r is string => Boolean(r));
     if (validas.length) await d.alPublicar?.([...validas, "/correcciones", "/"]);
@@ -188,7 +337,7 @@ export function crearServicioNotas(d: DependenciasNotas) {
         motivo?: string;
         cambioPublicado?: { tipo: "actualizacion" } | { tipo: "correccion"; texto: string };
       },
-    ): Promise<{ version: number; slug: string }> {
+    ): Promise<{ version: number; slug: string; publica: boolean }> {
       const datos = esquemaGuardar.parse(entrada);
       const actual = await cargar(id);
       if (!puedeEditarNota(actor, actual)) throw new PermisoDenegado("No puedes editar esta nota.");
@@ -235,12 +384,24 @@ export function crearServicioNotas(d: DependenciasNotas) {
             municipioId: datos.municipioId ?? null,
             imagenId: datos.imagenId ?? null,
             tags: { set: datos.tagIds.map((tid) => ({ id: tid })) },
+            impactoTabasco: datos.impactoTabasco ?? null,
+            impactoNacional: datos.impactoNacional ?? null,
+            gruposAfectados: [...new Set(datos.gruposAfectados)],
+            queFaltaSaber: datos.queFaltaSaber ?? null,
+            bloques: datos.bloques as Prisma.InputJsonValue,
+            palabrasPropias: palabrasPropias(doc),
+            esBreve: datos.esBreve,
+            metodo: datos.metodo ?? null,
+            incluirEnHistorias: datos.incluirEnHistorias,
+            tituloCorto: datos.tituloCorto ?? null,
             version: { increment: 1 },
             editorId: actor.id !== actual.autorId ? actor.id : actual.editorId,
             ...(publicada ? { actualizadaEn: ahora() } : {}),
           },
           include: INCLUIR,
         });
+        if (datos.fuentes) await guardarFuentes(tx, id, datos.fuentes, actor);
+        if (datos.pregunta !== undefined) await guardarPregunta(tx, id, datos.pregunta);
         if (opciones.manual) {
           const correccion =
             opciones.cambioPublicado?.tipo === "correccion" ? opciones.cambioPublicado.texto.trim() : undefined;
@@ -277,7 +438,7 @@ export function crearServicioNotas(d: DependenciasNotas) {
         await d.auditar({ accion: "nota.correccion", userId: actor.id, entidad: "Article", entidadId: id });
       }
       if (publicada) await revalidar([resultado.antes, resultado.despues]);
-      return { version: resultado.n.version, slug: resultado.n.slug };
+      return { version: resultado.n.version, slug: resultado.n.slug, publica: publicada };
     },
 
     async enviarARevision(actor: Actor, id: string) {
@@ -322,6 +483,7 @@ export function crearServicioNotas(d: DependenciasNotas) {
       if (!checklistAprobado(checklist)) {
         throw new ErrorNota("La nota no cumple el checklist de publicación.", "checklist", checklist);
       }
+      if (!n.publicadaEn) await revisarTopeBreves(n);
       const t = ahora();
       const pub = await db.$transaction(async (tx) => {
         const act = await tx.article.update({
@@ -357,6 +519,7 @@ export function crearServicioNotas(d: DependenciasNotas) {
       if (!checklistAprobado(checklist)) {
         throw new ErrorNota("La nota no cumple el checklist de publicación.", "checklist", checklist);
       }
+      if (!n.publicadaEn) await revisarTopeBreves(n);
       await db.$transaction(async (tx) => {
         const act = await tx.article.update({
           where: { id },
@@ -465,6 +628,19 @@ export function crearServicioNotas(d: DependenciasNotas) {
             municipioId: s.municipioId,
             imagenId: s.imagenId,
             tags: { set: s.tagIds.map((tid) => ({ id: tid })) },
+            // Las revisiones de la Fase 1 no traen estos campos: se conservan los actuales.
+            ...(s.bloques !== undefined
+              ? {
+                  impactoTabasco: s.impactoTabasco,
+                  impactoNacional: s.impactoNacional,
+                  gruposAfectados: s.gruposAfectados,
+                  queFaltaSaber: s.queFaltaSaber,
+                  bloques: s.bloques as Prisma.InputJsonValue,
+                  esBreve: s.esBreve,
+                  metodo: s.metodo,
+                }
+              : {}),
+            palabrasPropias: palabrasPropias(s.cuerpo as unknown as NodoTipTap),
             version: { increment: 1 },
             ...(n.estado === "PUBLICADA" ? { actualizadaEn: ahora() } : {}),
           },
@@ -497,6 +673,12 @@ export function compararInstantaneas(a: Instantanea, b: Instantanea) {
     ["imagenId", "Imagen"],
     ["tagIds", "Etiquetas"],
     ["estado", "Estado"],
+    ["impactoTabasco", "Impacto en Tabasco"],
+    ["impactoNacional", "Impacto nacional"],
+    ["gruposAfectados", "A quién afecta"],
+    ["queFaltaSaber", "Qué falta saber"],
+    ["esBreve", "Breve"],
+    ["metodo", "Cómo hicimos esta nota"],
   ];
   const cambios: Array<{ campo: string; antes: string; despues: string }> = [];
   const texto = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));
@@ -506,5 +688,13 @@ export function compararInstantaneas(a: Instantanea, b: Instantanea) {
   const ca = textoPlano(a.cuerpo as unknown as NodoTipTap);
   const cb = textoPlano(b.cuerpo as unknown as NodoTipTap);
   if (ca !== cb) cambios.push({ campo: "Cuerpo", antes: ca, despues: cb });
+  const bloquesDe = (x: Instantanea) => (Array.isArray(x.bloques) ? x.bloques : []);
+  if (JSON.stringify(bloquesDe(a)) !== JSON.stringify(bloquesDe(b))) {
+    cambios.push({
+      campo: "Bloques infográficos",
+      antes: `${bloquesDe(a).length} bloque(s)`,
+      despues: `${bloquesDe(b).length} bloque(s)`,
+    });
+  }
   return cambios;
 }
