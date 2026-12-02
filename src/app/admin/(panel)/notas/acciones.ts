@@ -14,6 +14,7 @@ import { crearOReutilizarEtiqueta, nombreEtiqueta } from "@/server/etiquetas";
 import { actualizarDatosMedia, esquemaDatosMediaBorrador } from "@/server/media/servicio";
 import { desdeLocalCdmx } from "@/lib/fechas";
 import type { PuntoChecklist } from "@/lib/notas/checklist";
+import { invalidarPortal } from "@/server/portal/cache";
 
 /**
  * Acciones del editor de notas. Todas: sesión, token CSRF, validación con Zod y permisos
@@ -77,6 +78,7 @@ export async function guardarNota(entrada: {
         cambioPublicado: esquemaCambio.parse(entrada.cambioPublicado),
       },
     );
+    if (entrada.manual) invalidarPortal();
     return { ok: true, ...r };
   } catch (e) {
     return fallo(e);
@@ -116,6 +118,7 @@ export async function cambiarEstado(entrada: {
         await notas.retirar(quien, notaId, z.string().max(500).parse(entrada.motivo ?? ""));
         break;
     }
+    invalidarPortal();
     return { ok: true };
   } catch (e) {
     return fallo(e);
@@ -127,6 +130,7 @@ export async function restaurarVersion(formData: FormData) {
   const notaId = id.parse(formData.get("id"));
   const numero = z.coerce.number().int().positive().parse(formData.get("numero"));
   await notas.restaurar({ id: s.usuario.id, rol: s.usuario.rol }, notaId, numero);
+  invalidarPortal();
   redirect(`/admin/notas/${notaId}`);
 }
 
@@ -165,6 +169,7 @@ export async function guardarDatosImagen(entrada: { csrf: string; id: string; da
       id.parse(entrada.id),
       datos.data,
     );
+    invalidarPortal();
     return { ok: true };
   } catch (e) {
     if (e instanceof Error && !(e instanceof z.ZodError) && !(e instanceof PermisoDenegado) && !(e instanceof ErrorNota)) {

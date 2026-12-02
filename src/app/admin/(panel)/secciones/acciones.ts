@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarPortal } from "@/server/portal/cache";
 import { z } from "zod";
 import { verificarCsrf } from "@/server/auth/sesion-actual";
 import { prisma } from "@/server/db";
@@ -33,6 +34,7 @@ export async function crearSeccion(_p: EstadoSecciones, formData: FormData): Pro
   const sec = await prisma.section.create({ data: { nombre: d.data.nombre, slug, orden: d.data.orden } });
   await auditar({ accion: "seccion.cambiada", userId: s.usuario.id, entidad: "Section", entidadId: sec.id, detalles: { creada: slug } });
   revalidatePath("/admin/secciones");
+  invalidarPortal();
   return { tipo: "ok", mensaje: `Sección "${d.data.nombre}" creada en /${slug}.` };
 }
 
@@ -54,4 +56,5 @@ export async function editarSeccion(formData: FormData) {
   });
   await auditar({ accion: "seccion.cambiada", userId: s.usuario.id, entidad: "Section", entidadId: d.id });
   revalidatePath("/admin/secciones");
+  invalidarPortal();
 }

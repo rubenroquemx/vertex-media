@@ -4,6 +4,7 @@ import type { DatosPlantilla } from "@/components/nota/PlantillaNota";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { urlVariante } from "@/server/media/servicio";
+import { enCache } from "@/server/portal/cache";
 
 const INCLUIR = {
   autor: { select: { nombre: true } },
@@ -30,19 +31,21 @@ export function aPlantilla(n: Prisma.ArticleGetPayload<{ include: typeof INCLUIR
     seccion: n.seccion?.nombre ?? null,
     autor: n.autor.nombre,
     editor: n.editor?.nombre ?? null,
-    publicadaEn: n.publicadaEn,
-    actualizadaEn: n.actualizadaEn,
+    publicadaEn: n.publicadaEn?.toISOString() ?? null,
+    actualizadaEn: n.actualizadaEn?.toISOString() ?? null,
     tiempoLectura: n.tiempoLectura,
     iaUsada: n.iaUsada,
     imagen: n.imagen
       ? { src: urlVariante(n.imagen.variantes, 1200), alt: n.imagen.alt, credito: n.imagen.credito, pie: n.imagen.pieDeFoto }
       : null,
-    correcciones: n.revisiones.map((r) => ({ fecha: r.createdAt, texto: r.textoCorreccion ?? "" })),
+    correcciones: n.revisiones.map((r) => ({ fecha: r.createdAt.toISOString(), texto: r.textoCorreccion ?? "" })),
   };
 }
 
 /** Nota publicada por sección y slug (solo PUBLICADA: borradores y retiradas nunca se muestran aquí). */
-export async function notaPublicada(seccion: string, slug: string) {
+export const notaPublicada = enCache(cargarNotaPublicada, "nota");
+
+async function cargarNotaPublicada(seccion: string, slug: string) {
   const n = await prisma.article.findFirst({
     where: { slug, estado: "PUBLICADA", deletedAt: null, seccion: { slug: seccion } },
     include: INCLUIR,
@@ -57,8 +60,10 @@ export async function notaParaVistaPrevia(id: string) {
 }
 
 /** Registro público de correcciones (/correcciones), lo más reciente arriba. */
-export async function correccionesPublicas(limite = 100) {
-  return prisma.articleRevision.findMany({
+export const correccionesPublicas = enCache(cargarCorrecciones, "correcciones");
+
+async function cargarCorrecciones(limite = 100) {
+  const filas = await prisma.articleRevision.findMany({
     where: { esCorreccionPublica: true, article: { estado: "PUBLICADA", deletedAt: null } },
     orderBy: { createdAt: "desc" },
     take: limite,
@@ -68,6 +73,7 @@ export async function correccionesPublicas(limite = 100) {
       article: { select: { titular: true, slug: true, seccion: { select: { slug: true } } } },
     },
   });
+  return filas.map((f) => ({ ...f, createdAt: f.createdAt.toISOString() }));
 }
 
 /** Para el proxy: redirección 301 o 410 de una dirección de nota. */

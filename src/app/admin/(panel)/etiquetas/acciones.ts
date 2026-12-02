@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidarPortal } from "@/server/portal/cache";
 import { z } from "zod";
 import { TipoTag } from "@/generated/prisma/enums";
 import { verificarCsrf } from "@/server/auth/sesion-actual";
@@ -28,6 +29,7 @@ export async function crearEtiqueta(_p: EstadoEtiquetas, formData: FormData): Pr
   const t = await crearOReutilizarEtiqueta(d.data.nombre, d.data.tipo, d.data.descripcion);
   if (!t.creada) return { tipo: "error", mensaje: "Ya existe una etiqueta con ese nombre: reutilízala." };
   revalidatePath("/admin/etiquetas");
+  invalidarPortal();
   return { tipo: "ok", mensaje: `Etiqueta "${d.data.nombre}" creada.` };
 }
 
@@ -40,4 +42,5 @@ export async function borrarEtiqueta(formData: FormData) {
   // Borrado lógico; las notas que la usaban la pierden.
   await prisma.tag.update({ where: { id }, data: { deletedAt: new Date(), notas: { set: [] } } });
   revalidatePath("/admin/etiquetas");
+  invalidarPortal();
 }

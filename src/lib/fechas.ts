@@ -72,3 +72,34 @@ export function desdeLocalCdmx(valor: string): Date | null {
 export function aLocalCdmx(fecha: Date): string {
   return isoConDesfase(fecha).slice(0, 16);
 }
+
+const formatoDia = new Intl.DateTimeFormat("es-MX", {
+  timeZone: APP_TIMEZONE,
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+/** "martes, 1 de diciembre de 2026" (cabecera del portal) */
+export function formatearDia(fecha: Date): string {
+  return formatoDia.format(fecha);
+}
+
+const formatoHora = new Intl.DateTimeFormat("es-MX", {
+  timeZone: APP_TIMEZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** "09:40" (listas de Lo último) */
+export function formatearHora(fecha: Date): string {
+  return formatoHora.format(fecha);
+}
+
+/** Días completos que faltan para una fecha (en CDMX); 0 si ya pasó. */
+export function diasHasta(destino: Date, desde = new Date()): number {
+  const ms = inicioDelDia(destino).getTime() - inicioDelDia(desde).getTime();
+  return Math.max(0, Math.round(ms / 86_400_000));
+}

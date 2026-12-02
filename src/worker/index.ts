@@ -14,6 +14,7 @@ import { crearServicioNotas } from "@/server/notas/servicio";
 import { revisarSalud, LLAVES_SALUD } from "@/server/salud";
 import { alertar, resolver, type CanalesAlerta } from "@/server/alertas";
 import type { Kv } from "@/server/kv";
+import { firmaAviso } from "@/server/portal/aviso-interno";
 
 const env = parseEnv(process.env);
 const prisma = crearPrisma(env.DATABASE_URL);
@@ -66,10 +67,27 @@ const auditar = async (e: { accion: string; entidad?: string; entidadId?: string
 
 const notas = crearServicioNotas({ prisma, auditar });
 
+/** Pide a la web que invalide el caché del portal (D40). Si falla, el caché vence solo en 5 minutos. */
+async function avisarPortal() {
+  try {
+    const r = await fetch(`${env.SITE_URL.replace(/\/$/, "")}/api/interno/revalidar`, {
+      method: "POST",
+      headers: { "x-vertex-aviso": firmaAviso(env.SESSION_SECRET) },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) console.error(`[worker] la web no aceptó el aviso de caché (${r.status})`);
+  } catch {
+    console.error("[worker] no se pudo avisar a la web para renovar el caché del portal");
+  }
+}
+
 async function publicarProgramadas() {
   const ids = await notas.publicarProgramadas();
   await redis.set(LLAVES_SALUD.ultimaPublicacion, String(Date.now()));
-  if (ids.length) console.log(`[worker] publicadas ${ids.length} notas programadas`);
+  if (ids.length) {
+    console.log(`[worker] publicadas ${ids.length} notas programadas`);
+    await avisarPortal();
+  }
   // Una programada que se quedó sin publicar más de 2 minutos es una falla (13.2).
   const atrasadas = await prisma.article.count({
     where: { estado: "PROGRAMADA", programadaPara: { lt: new Date(Date.now() - 2 * 60_000) }, deletedAt: null },

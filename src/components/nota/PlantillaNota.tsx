@@ -17,12 +17,12 @@ export interface DatosPlantilla {
   seccion: string | null;
   autor: string;
   editor: string | null;
-  publicadaEn: Date | null;
-  actualizadaEn: Date | null;
+  publicadaEn: string | null;
+  actualizadaEn: string | null;
   tiempoLectura: number;
   iaUsada: boolean;
   imagen: { src: string | null; alt: string; credito: string; pie: string | null } | null;
-  correcciones: Array<{ fecha: Date; texto: string }>;
+  correcciones: Array<{ fecha: string; texto: string }>;
 }
 
 const TIPOS: Record<string, string> = {
@@ -47,13 +47,13 @@ export function PlantillaNota({ n }: { n: DatosPlantilla }) {
         {n.publicadaEn ? (
           <>
             {" · "}
-            <time dateTime={n.publicadaEn.toISOString()}>{formatearFechaHora(n.publicadaEn)}</time>
+            <time dateTime={n.publicadaEn}>{formatearFechaHora(new Date(n.publicadaEn))}</time>
           </>
         ) : null}
         {n.actualizadaEn ? (
           <>
             {" · Actualizada: "}
-            <time dateTime={n.actualizadaEn.toISOString()}>{formatearFechaHora(n.actualizadaEn)}</time>
+            <time dateTime={n.actualizadaEn}>{formatearFechaHora(new Date(n.actualizadaEn))}</time>
           </>
         ) : null}
         {" · "}
@@ -101,7 +101,7 @@ export function PlantillaNota({ n }: { n: DatosPlantilla }) {
           <ul>
             {n.correcciones.map((c, i) => (
               <li key={i}>
-                <time dateTime={c.fecha.toISOString()}>{formatearFechaHora(c.fecha)}</time>: {c.texto}
+                <time dateTime={c.fecha}>{formatearFechaHora(new Date(c.fecha))}</time>: {c.texto}
               </li>
             ))}
           </ul>

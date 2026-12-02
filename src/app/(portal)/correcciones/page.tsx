@@ -8,7 +8,7 @@ export const metadata = { title: "Correcciones | Vertex" };
 export default async function Correcciones() {
   const lista = await correccionesPublicas();
   return (
-    <main className={s.provisional}>
+    <div className={s.provisional}>
       <h1>Correcciones</h1>
       <p>Cuando corregimos un error en una nota publicada, lo registramos aquí y en la propia nota.</p>
       {lista.length === 0 ? (
@@ -17,7 +17,7 @@ export default async function Correcciones() {
         <ul>
           {lista.map((c, i) => (
             <li key={i}>
-              <time dateTime={c.createdAt.toISOString()}>{formatearFechaHora(c.createdAt)}</time> ·{" "}
+              <time dateTime={c.createdAt}>{formatearFechaHora(new Date(c.createdAt))}</time> ·{" "}
               {c.article.seccion ? (
                 <Link href={`/${c.article.seccion.slug}/${c.article.slug}`}>{c.article.titular}</Link>
               ) : (
@@ -28,6 +28,6 @@ export default async function Correcciones() {
           ))}
         </ul>
       )}
-    </main>
+    </div>
   );
 }
