@@ -48,6 +48,8 @@ export interface DatosPlantilla {
   iaUsada: boolean;
   imagen: ImagenPublica | null;
   imagenSocial: ImagenPublica | null;
+  /** Imagen principal en 16:9, 4:3 y 1:1 para el NewsArticle (12.6). */
+  imagenesSchema?: string[];
   lectura: DatosLectura;
   bloques: Bloque[];
   fuentes: Array<{ medio: string; url: string; queDatoAporta: string | null }>;

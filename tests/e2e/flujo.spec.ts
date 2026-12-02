@@ -145,6 +145,9 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   expect(html).toContain("Cambia las reglas para 2027");
   // Etiquetas para redes (14.3)
   expect(html).toContain('property="og:type" content="article"');
+  // Datos estructurados (12.3): NewsArticle y migas, con el nonce de la CSP.
+  expect(html).toMatch(/<script type="application\/ld\+json" nonce="[^"]+">[^<]*"@type":"NewsArticle"/);
+  expect(html).toContain('"@type":"BreadcrumbList"');
   // La meta descripción escrita en el panel SEO.
   expect(html).toContain('name="description" content="El Congreso de Tabasco aprobó la reforma electoral con 25 votos');
 

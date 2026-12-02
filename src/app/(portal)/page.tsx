@@ -5,7 +5,11 @@ import { EtiquetaCobertura } from "@/components/portal/Etiquetas";
 import { MapaTabasco } from "@/components/portal/MapaTabasco";
 import { Persona } from "@/components/portal/Persona";
 import { TarjetaNota } from "@/components/portal/TarjetaNota";
-import { ElegirMunicipio, EscucharResumen, FiltroLoUltimo } from "@/components/portal/portada/Interactivos";
+import {
+  ElegirMunicipio,
+  EscucharResumen,
+  FiltroLoUltimo,
+} from "@/components/portal/portada/Interactivos";
 import { datosPortada } from "@/server/portal/portada";
 import { historiasVigentes } from "@/server/historias";
 import { Historias } from "@/components/portal/historias/Historias";
@@ -15,6 +19,9 @@ import { anunciosVigentes } from "@/server/portal/anuncios";
 import { env } from "@/server/env";
 import { metadatosPagina } from "@/server/portal/metadatos";
 import { datosSitio } from "@/server/portal/sitio";
+import { JsonLd } from "@/components/JsonLd";
+import { sitioWeb } from "@/lib/seo/jsonld";
+import { datosMedio } from "@/server/portal/jsonld";
 import s from "@/components/portal/portada/portada.module.css";
 import l from "@/components/portal/listado.module.css";
 
@@ -22,7 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const sitio = await datosSitio();
   return metadatosPagina({
     titulo: `${sitio.nombre} · Política nacional y de Tabasco`,
-    descripcion: "Noticias de política nacional y de Tabasco: Congreso, gobierno, elecciones 2027 y tus 17 municipios.",
+    descripcion:
+      "Noticias de política nacional y de Tabasco: Congreso, gobierno, elecciones 2027 y tus 17 municipios.",
     ruta: "/",
     medio: sitio.nombre,
   });
@@ -39,16 +47,30 @@ const VEREDICTO = {
 
 /** Portada del lienzo v2 (SPEC 10). */
 export default async function Portada() {
-  const [p, sitio, historias, anuncios] = await Promise.all([datosPortada(), datosSitio(), historiasVigentes(), anunciosVigentes()]);
+  const [p, sitio, historias, anuncios] = await Promise.all([
+    datosPortada(),
+    datosSitio(),
+    historiasVigentes(),
+    anunciosVigentes(),
+  ]);
   const adsense = env().ADSENSE_CLIENTE;
   const dias = diasHasta(JORNADA_2027);
-  const palabrasEsencial = p.esencial.reduce((a, e) => a + e.linea.split(/\s+/).length, 0);
+  const palabrasEsencial = p.esencial.reduce(
+    (a, e) => a + e.linea.split(/\s+/).length,
+    0,
+  );
   return (
     <div className={s.portada}>
-      <h1 className="sr-only">{sitio.nombre}: política nacional y de Tabasco</h1>
+      <h1 className="sr-only">
+        {sitio.nombre}: política nacional y de Tabasco
+      </h1>
+      <JsonLd datos={sitioWeb(datosMedio(sitio))} />
 
       {/* Historias del día, justo debajo del selector de edición (10.2). */}
-      <Historias categorias={historias} esencial={p.esencial.map((e) => e.linea)} />
+      <Historias
+        categorias={historias}
+        esencial={p.esencial.map((e) => e.linea)}
+      />
 
       {p.enVivo ? (
         <div className={s.enVivo}>
@@ -56,7 +78,9 @@ export default async function Portada() {
             <span aria-hidden="true" className={s.punto} /> En vivo
           </strong>
           <span className={s.enVivoTexto}>{p.enVivo.texto}</span>
-          {p.enVivo.enlace ? <a href={p.enVivo.enlace}>Seguir minuto a minuto →</a> : null}
+          {p.enVivo.enlace ? (
+            <a href={p.enVivo.enlace}>Seguir minuto a minuto →</a>
+          ) : null}
         </div>
       ) : null}
 
@@ -65,12 +89,19 @@ export default async function Portada() {
           <div className={s.esencialCabeza}>
             <span className={s.antetitulo}>Lo esencial hoy</span>
             <h2 id="esencial-titulo">La política del día en 2 minutos</h2>
-            <EscucharResumen lineas={p.esencial.map((e) => e.linea)} minutos={Math.max(1, Math.round(palabrasEsencial / 150))} />
+            <EscucharResumen
+              lineas={p.esencial.map((e) => e.linea)}
+              minutos={Math.max(1, Math.round(palabrasEsencial / 150))}
+            />
           </div>
           <ol className={s.esencialLista}>
             {p.esencial.map(({ nota, linea }) => (
               <li key={nota.id} data-cobertura={nota.cobertura ?? undefined}>
-                <EtiquetaCobertura cobertura={nota.cobertura} municipio={nota.municipio?.nombre} /> {linea}{" "}
+                <EtiquetaCobertura
+                  cobertura={nota.cobertura}
+                  municipio={nota.municipio?.nombre}
+                />{" "}
+                {linea}{" "}
                 <a href={nota.ruta} aria-label={`Leer: ${nota.titular}`}>
                   Leer
                 </a>
@@ -83,8 +114,17 @@ export default async function Portada() {
       <div className={s.principalYUltimo}>
         {p.principal ? (
           <div className={s.principal}>
-            <TarjetaNota n={p.principal} variante="destacada" nivel={2} principal />
-            <EspacioPublicidad anuncios={anuncios} espacio="portada-superior" adsense={adsense} />
+            <TarjetaNota
+              n={p.principal}
+              variante="destacada"
+              nivel={2}
+              principal
+            />
+            <EspacioPublicidad
+              anuncios={anuncios}
+              espacio="portada-superior"
+              adsense={adsense}
+            />
           </div>
         ) : (
           <p className={l.vacio}>Muy pronto, las primeras notas.</p>
@@ -97,9 +137,16 @@ export default async function Portada() {
             <ol className={s.listaUltimo}>
               {p.ultimas.map((n) => (
                 <li key={n.id} data-cobertura={n.cobertura ?? undefined}>
-                  <time dateTime={n.publicadaEn ?? undefined}>{n.publicadaEn ? formatearHora(new Date(n.publicadaEn)) : ""}</time>
+                  <time dateTime={n.publicadaEn ?? undefined}>
+                    {n.publicadaEn
+                      ? formatearHora(new Date(n.publicadaEn))
+                      : ""}
+                  </time>
                   <span>
-                    <EtiquetaCobertura cobertura={n.cobertura} municipio={n.municipio?.nombre} />
+                    <EtiquetaCobertura
+                      cobertura={n.cobertura}
+                      municipio={n.municipio?.nombre}
+                    />
                     <a href={n.ruta}>{n.titular}</a>
                   </span>
                 </li>
@@ -109,7 +156,11 @@ export default async function Portada() {
         </section>
       </div>
 
-      <EspacioPublicidad anuncios={anuncios} espacio="portada-medio" adsense={adsense} />
+      <EspacioPublicidad
+        anuncios={anuncios}
+        espacio="portada-medio"
+        adsense={adsense}
+      />
 
       <section aria-labelledby="herramientas-titulo">
         <h2 id="herramientas-titulo" className={s.tituloSeccion}>
@@ -124,7 +175,10 @@ export default async function Portada() {
                 <strong>{dias}</strong>
                 <span>{dias === 1 ? "día" : "días"}</span>
               </span>
-              <span>Diputación federal, Congreso local y 17 ayuntamientos de Tabasco.</span>
+              <span>
+                Diputación federal, Congreso local y 17 ayuntamientos de
+                Tabasco.
+              </span>
             </div>
             <Link href="/elecciones-2027">Aspirantes, fechas y reglas →</Link>
           </div>
@@ -132,7 +186,10 @@ export default async function Portada() {
             <h3 id="municipio-titulo" className={s.tag}>
               ◆ Tu municipio
             </h3>
-            <MapaTabasco titulo="Mapa esquemático de los 17 municipios de Tabasco" enlaces />
+            <MapaTabasco
+              titulo="Mapa esquemático de los 17 municipios de Tabasco"
+              enlaces
+            />
             <ElegirMunicipio municipios={sitio.municipios} />
           </section>
         </div>
@@ -148,8 +205,16 @@ export default async function Portada() {
             <ul className={s.verificamos}>
               {p.verificamos.map((v) => (
                 <li key={v.nota.id}>
-                  {v.veredicto ? <span className={`${s.veredicto} ${VEREDICTO[v.veredicto].clase}`}>{VEREDICTO[v.veredicto].texto}</span> : null}
-                  <a href={v.nota.ruta}>{v.declaracion ? `“${v.declaracion}”` : v.nota.titular}</a>
+                  {v.veredicto ? (
+                    <span
+                      className={`${s.veredicto} ${VEREDICTO[v.veredicto].clase}`}
+                    >
+                      {VEREDICTO[v.veredicto].texto}
+                    </span>
+                  ) : null}
+                  <a href={v.nota.ruta}>
+                    {v.declaracion ? `“${v.declaracion}”` : v.nota.titular}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -196,7 +261,13 @@ export default async function Portada() {
           </div>
           <ul className={l.personas}>
             {p.personas.map((x) => (
-              <Persona key={x.slug} nombre={x.nombre} ruta={`/tema/${x.slug}`} foto={x.foto} lineas={[x.cargo]} />
+              <Persona
+                key={x.slug}
+                nombre={x.nombre}
+                ruta={`/tema/${x.slug}`}
+                foto={x.foto}
+                lineas={[x.cargo]}
+              />
             ))}
           </ul>
         </section>

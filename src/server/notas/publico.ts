@@ -73,6 +73,14 @@ export function aPlantilla(n: NotaConTodo): DatosPlantilla {
     imagen: imagenPublica(n.imagen, 1200, "16x9"),
     // Imagen para redes de 1200×630 (14.3): el recorte "og" si existe.
     imagenSocial: imagenPublica(n.imagen, 1200, "og"),
+    imagenesSchema: [
+      ...new Set(
+        (["16x9", "4x3", "1x1"] as const).flatMap((r) => {
+          const i = imagenPublica(n.imagen, 1200, r);
+          return i ? [i.src] : [];
+        }),
+      ),
+    ],
     lectura: {
       porQueImporta: n.porQueImporta,
       quePaso: n.quePaso,
