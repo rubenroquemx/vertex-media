@@ -2,6 +2,8 @@
 
 1 de diciembre de 2026 · Revisión contra `SPEC.md` (16.2 y 15) y `PLAN-FASE-2.md`.
 
+**Cerrada el 2 de diciembre de 2026** por Rubén ("Vamos a fase 3"). Quedó pendiente de su lado la nota de prueba en producción (subtítulo, bloque e historias). El boletín ya lo probó. Después del cierre se publicaron las cuatro páginas sin datos pendientes (D65), se cargó media@vertexapp.org en Ajustes y la confirmación del boletín ahora agradece y regresa al inicio (D66).
+
 **Pruebas:** 260 unitarias y de integración, y 42 de punta a punta, que incluyen la revisión con axe en escritorio y celular. Todas pasan contra PostgreSQL 16 real y la construcción de producción. Typecheck y lint, sin errores.
 
 ## Lo que pide 16.2
