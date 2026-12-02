@@ -34,6 +34,11 @@ export const envSchema = z.object({
     .default("false")
     .transform((v) => v === "true"),
   SMTP_FROM: z.string().min(3),
+  // Envío diario del boletín a las 7:00 (16.2). "false" en el entorno de pruebas (13.2: staging no envía boletín).
+  BOLETIN_ENVIO: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
 
   ADMIN_EMAIL: z.preprocess(vacioComoIndefinido, z.email().optional()),
 

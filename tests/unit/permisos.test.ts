@@ -19,6 +19,7 @@ const ESPERADO: Record<Accion, Record<Rol, boolean>> = {
   "nota.corregir": { REDACTOR: false, EDITOR: true, ADMIN: true },
   "etiquetas.administrar": { REDACTOR: false, EDITOR: true, ADMIN: true },
   "portada.administrar": { REDACTOR: false, EDITOR: true, ADMIN: true },
+  "boletin.ver": { REDACTOR: false, EDITOR: false, ADMIN: true },
   "secciones.administrar": { REDACTOR: false, EDITOR: false, ADMIN: true },
   "fuentes.administrar": { REDACTOR: false, EDITOR: false, ADMIN: true },
   "usuarios.administrar": { REDACTOR: false, EDITOR: false, ADMIN: true },

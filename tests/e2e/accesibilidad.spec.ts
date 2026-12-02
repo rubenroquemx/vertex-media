@@ -24,6 +24,10 @@ const publicas = [
   "/autor/admin-e2e",
   "/equipo",
   "/buscar?q=reforma",
+  "/boletin",
+  "/boletin/gracias",
+  "/boletin/confirmar?token=prueba-de-accesibilidad-123456",
+  "/boletin/baja?token=prueba-de-accesibilidad-123456",
 ];
 
 for (const ruta of publicas) {
@@ -79,6 +83,8 @@ test.describe("panel", () => {
       "/admin/etiquetas",
       "/admin/portada",
       "/admin/fototeca",
+      "/admin/historias",
+      "/admin/boletin",
       "/admin/secciones",
       "/admin/auditoria",
       "/admin/estado",

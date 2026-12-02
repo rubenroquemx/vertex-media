@@ -26,6 +26,8 @@ export interface Correo {
   para: string;
   asunto: string;
   texto: string;
+  /** Cabeceras extra (List-Unsubscribe del boletín). */
+  cabeceras?: Record<string, string>;
 }
 
 export async function enviarCorreo(correo: Correo): Promise<boolean> {
@@ -34,6 +36,7 @@ export async function enviarCorreo(correo: Correo): Promise<boolean> {
       from: env().SMTP_FROM,
       to: correo.para,
       subject: correo.asunto,
+      headers: correo.cabeceras,
       text: `${correo.texto}\n\n—\nVertex Noticias · media.vertexapp.org\nEste correo se envió automáticamente; no respondas a esta dirección.`,
     });
     return true;

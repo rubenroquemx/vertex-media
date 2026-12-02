@@ -1,0 +1,181 @@
+.oscuro,
+.claro {
+  border-radius: 12px;
+  padding: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 2rem 0;
+}
+
+.oscuro {
+  background: var(--ink);
+  color: #fff;
+}
+
+.claro {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.texto {
+  flex: 1 1 20rem;
+}
+
+.texto h2 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.texto p {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.form {
+  flex: 1 1 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.fila {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.fila input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 0.85rem;
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  font-size: 16px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.fila button {
+  min-height: var(--tap);
+  padding: 0 1.2rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.oscuro .fila button {
+  background: #fff;
+  color: var(--ink);
+}
+
+.coberturas {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 14px;
+}
+
+.coberturas legend {
+  float: left;
+  margin-right: 0.75rem;
+  font-weight: 700;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+}
+
+.coberturas label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--tap);
+}
+
+.coberturas input {
+  width: 20px;
+  height: 20px;
+}
+
+.aviso {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.oscuro a {
+  color: #fff;
+}
+
+.listo {
+  flex: 1 1 22rem;
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.error {
+  margin: 0;
+  font-weight: 700;
+}
+
+.oscuro .error {
+  color: #ffd2cc;
+}
+
+.claro .error {
+  color: var(--check-false);
+}
+
+.whatsapp {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.trampa {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Páginas del boletín */
+.pagina {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.pagina h1 {
+  font-family: var(--font-serif);
+  font-size: 2.2rem;
+  margin: 0 0 0.75rem;
+}
+
+.pagina form button {
+  min-height: var(--tap);
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}

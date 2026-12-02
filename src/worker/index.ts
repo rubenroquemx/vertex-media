@@ -15,6 +15,7 @@ import { revisarSalud, LLAVES_SALUD } from "@/server/salud";
 import { alertar, resolver, type CanalesAlerta } from "@/server/alertas";
 import type { Kv } from "@/server/kv";
 import { firmaAviso } from "@/server/portal/aviso-interno";
+import { enviarSintesis } from "@/server/boletin/servicio";
 
 const env = parseEnv(process.env);
 const prisma = crearPrisma(env.DATABASE_URL);
@@ -139,6 +140,28 @@ async function revisar() {
   if (espera > 50) await alertar(canales, "colas", "Hay muchos trabajos en espera", `${espera} trabajos esperando.`);
 }
 
+/** "La síntesis de las 7:00" (16.2): de lunes a viernes; se puede apagar con BOLETIN_ENVIO=false (staging). */
+async function boletin() {
+  if (!env.BOLETIN_ENVIO) return;
+  const nombre = await prisma.setting.findUnique({ where: { clave: "nombreMedio" } });
+  const r = await enviarSintesis({
+    db: prisma,
+    secreto: env.SESSION_SECRET,
+    medio: typeof nombre?.valor === "string" ? nombre.valor : "Vertex",
+    url: (ruta) => `${env.SITE_URL.replace(/\/$/, "")}${ruta}`,
+    enviar: async (c) => {
+      try {
+        await transporte.sendMail({ from: env.SMTP_FROM, to: c.para, subject: c.asunto, text: c.texto, headers: c.cabeceras });
+        return true;
+      } catch {
+        console.error("[worker] no se pudo enviar un boletín");
+        return false;
+      }
+    },
+  });
+  console.log(`[worker] boletín: ${r.enviados} enviados${r.omitido ? ` (${r.omitido})` : ""}`);
+}
+
 const NOMBRE_COLA = "sistema";
 const cola = new Queue(NOMBRE_COLA, { connection: conexion });
 
@@ -146,12 +169,14 @@ async function iniciar() {
   // Tareas repetidas cada minuto (idempotentes por su id fijo).
   await cola.upsertJobScheduler("publicar-programadas", { every: 60_000 }, { name: "publicar-programadas" });
   await cola.upsertJobScheduler("revisar-salud", { every: 60_000 }, { name: "revisar-salud" });
+  await cola.upsertJobScheduler("boletin-7am", { pattern: "0 7 * * 1-5", tz: "America/Mexico_City" }, { name: "boletin" });
 
   const worker = new Worker(
     NOMBRE_COLA,
     async (job) => {
       if (job.name === "publicar-programadas") return publicarProgramadas();
       if (job.name === "revisar-salud") return revisar();
+      if (job.name === "boletin") return boletin();
     },
     { connection: conexion, concurrency: 1 },
   );

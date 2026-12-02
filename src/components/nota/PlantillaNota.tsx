@@ -14,6 +14,7 @@ import { BarraLectura } from "./cliente/BarraLectura";
 import { HerramientasNota } from "./cliente/HerramientasNota";
 import { PreguntaRapida, TeFueUtil } from "./cliente/Interacciones";
 import { EnlaceMedido } from "./cliente/EnlaceMedido";
+import { FormBoletin } from "@/components/portal/boletin/FormBoletin";
 import s from "./nota.module.css";
 
 /**
@@ -268,6 +269,8 @@ export function PlantillaNota({ n, extras, vistaPrevia = false }: { n: DatosPlan
             </ul>
           </section>
         ) : null}
+
+        {interactiva ? <FormBoletin /> : null}
 
         {extras?.sigueLeyendo.length ? (
           <section className={s.sigueLeyendo} aria-labelledby="sigue-titulo">

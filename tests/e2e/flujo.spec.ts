@@ -36,6 +36,16 @@ test("un error de acceso no revela si el correo existe", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Correo o contraseña incorrectos" })).toBeVisible();
 });
 
+test("un lector se suscribe al boletín desde la portada (sin revelar si el correo existe)", async ({ page }) => {
+  await page.goto("/");
+  const boletin = page.getByRole("region", { name: "La síntesis política de las 7:00" });
+  await boletin.getByLabel("Correo electrónico").fill("lectora-e2e@vertex.test");
+  // El formulario rechaza envíos de menos de 2.5 s (antispam, 13.1).
+  await page.waitForTimeout(2600);
+  await boletin.getByRole("button", { name: "Suscribirme" }).click();
+  await expect(boletin.getByRole("status")).toHaveText(/Revisa tu correo/);
+});
+
 test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, request }) => {
   await entrar(page, E2E.admin.email, E2E.admin.password, true);
 

@@ -18,6 +18,7 @@ export const ACCIONES = [
   "nota.corregir",
   "etiquetas.administrar",
   "portada.administrar",
+  "boletin.ver",
   "secciones.administrar",
   "fuentes.administrar",
   "usuarios.administrar",
@@ -47,6 +48,8 @@ const MATRIZ: Record<Accion, readonly Rol[]> = {
   "etiquetas.administrar": EDITORES,
   // Qué nota va en cada espacio de la portada (SPEC 10): quien puede publicar.
   "portada.administrar": EDITORES,
+  // Suscriptores del boletín: datos personales, solo ADMIN (13).
+  "boletin.ver": ADMIN,
   "secciones.administrar": ADMIN,
   "fuentes.administrar": ADMIN,
   "usuarios.administrar": ADMIN,

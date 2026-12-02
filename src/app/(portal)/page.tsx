@@ -9,6 +9,7 @@ import { ElegirMunicipio, EscucharResumen, FiltroLoUltimo } from "@/components/p
 import { datosPortada } from "@/server/portal/portada";
 import { historiasVigentes } from "@/server/historias";
 import { Historias } from "@/components/portal/historias/Historias";
+import { FormBoletin } from "@/components/portal/boletin/FormBoletin";
 import { metadatosPagina } from "@/server/portal/metadatos";
 import { datosSitio } from "@/server/portal/sitio";
 import s from "@/components/portal/portada/portada.module.css";
@@ -193,6 +194,8 @@ export default async function Portada() {
           </ul>
         </section>
       ) : null}
+
+      <FormBoletin whatsapp={sitio.whatsapp} />
     </div>
   );
 }

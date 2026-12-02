@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { formatearFechaHora } from "@/lib/fechas";
 import { Imagen } from "@/components/portal/Imagen";
 import { Listado } from "@/components/portal/Listado";
+import { FormBoletin } from "@/components/portal/boletin/FormBoletin";
 import { notasDe, paginaValida, temaPorSlug } from "@/server/portal/listados";
 import { metadatosPagina } from "@/server/portal/metadatos";
 import { datosSitio } from "@/server/portal/sitio";
@@ -56,6 +57,7 @@ export default async function Tema({ params, searchParams }: Props) {
           </div>
         </div>
       }
+      cabecera={<FormBoletin variante="claro" tema={{ slug: t.slug, nombre: t.nombre }} />}
       lateral={
         linea.length > 1 ? (
           <section>
