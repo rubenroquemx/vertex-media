@@ -75,6 +75,18 @@ async function main() {
     else if (vacia) await prisma.page.update({ where: { slug: p.slug }, data: { cuerpo: p.cuerpo as object } });
   }
 
+  // Pedido de Rubén (2 dic 2026, D65): publicar una sola vez las páginas sin datos pendientes. Si después alguna se
+  // despublica en el panel, no se vuelve a publicar: la marca queda guardada en Setting.
+  const MARCA_PUBLICACION = "paginasPublicadas-2026-12-02";
+  if (!(await prisma.setting.findUnique({ where: { clave: MARCA_PUBLICACION } }))) {
+    for (const slug of ["politica-editorial", "como-verificamos", "como-medimos", "cookies"]) {
+      const actual = await prisma.page.findUnique({ where: { slug } });
+      const texto = JSON.stringify(actual?.cuerpo ?? {});
+      if (actual && !/\[(FALTA|VERIFICAR)/i.test(texto)) await prisma.page.update({ where: { slug }, data: { publicada: true } });
+    }
+    await prisma.setting.create({ data: { clave: MARCA_PUBLICACION, valor: true } });
+  }
+
   for (const [clave, nombre, ubicacion, tamanos] of ESPACIOS) {
     await prisma.adSlot.upsert({ where: { clave }, update: {}, create: { clave, nombre, ubicacion, tamanos } });
   }
