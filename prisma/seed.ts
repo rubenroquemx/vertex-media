@@ -99,6 +99,11 @@ async function main() {
     });
   }
 
+  // Pedido de Rubén (2 dic 2026, D66): correo de la redacción y de publicidad. Solo llena los vacíos; no pisa el panel.
+  for (const clave of ["correoRedaccion", "correoPublicidad"]) {
+    await prisma.setting.updateMany({ where: { clave, valor: { equals: "" } }, data: { valor: "media@vertexapp.org" } });
+  }
+
   await crearAdminInicial();
   console.log("Semilla lista: 17 municipios, secciones, páginas y ajustes.");
 }

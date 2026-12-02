@@ -46,6 +46,18 @@ test("un lector se suscribe al boletín desde la portada (sin revelar si el corr
   await expect(boletin.getByRole("status")).toHaveText(/Revisa tu correo/);
 });
 
+test("al confirmar el boletín se agradece y se vuelve al inicio (o se queda si el lector lo pide)", async ({ page }) => {
+  await page.goto("/boletin/confirmar?listo=1");
+  await expect(page.getByRole("heading", { name: "¡Gracias por suscribirte!" })).toBeVisible();
+  await page.getByRole("button", { name: "Quedarme aquí" }).click();
+  await page.waitForTimeout(7000);
+  await expect(page).toHaveURL(/\/boletin\/confirmar\?listo=1$/);
+
+  await page.goto("/boletin/confirmar?listo=1");
+  await expect(page.getByText(/Te llevamos al inicio en \d+ segundos?/)).toBeVisible();
+  await page.waitForURL((u) => u.pathname === "/", { timeout: 10_000 });
+});
+
 test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, request }) => {
   await entrar(page, E2E.admin.email, E2E.admin.password, true);
 

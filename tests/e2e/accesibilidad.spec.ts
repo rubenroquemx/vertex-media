@@ -27,6 +27,7 @@ const publicas = [
   "/boletin",
   "/boletin/gracias",
   "/boletin/confirmar?token=prueba-de-accesibilidad-123456",
+  "/boletin/confirmar?listo=1",
   "/boletin/baja?token=prueba-de-accesibilidad-123456",
 ];
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RedireccionInicio } from "@/components/portal/boletin/RedireccionInicio";
 import s from "@/components/portal/boletin/boletin.module.css";
 
 export const metadata = { title: "Confirmar suscripción", robots: { index: false, follow: false } };
@@ -9,8 +10,9 @@ export default async function Confirmar({ searchParams }: { searchParams: Promis
   if (q.listo) {
     return (
       <div className={s.pagina}>
-        <h1>¡Listo!</h1>
-        <p>Tu suscripción está confirmada. Mañana a las 7:00 (de lunes a viernes) recibirás la síntesis.</p>
+        <h1>¡Gracias por suscribirte!</h1>
+        <p>Tu suscripción está confirmada. Recibirás La síntesis de las 7:00 de lunes a viernes en tu correo.</p>
+        <RedireccionInicio />
       </div>
     );
   }
