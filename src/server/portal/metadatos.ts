@@ -16,23 +16,28 @@ const recortar = (t: string, max: number) => (t.length <= max ? t : `${t.slice(0
 
 export function metadatosNota(n: DatosPlantilla, medio: string): Metadata {
   const url = n.ruta ? urlAbsoluta(n.ruta) : undefined;
-  const descripcion = recortar(n.bajada ?? n.lectura.porQueImporta ?? n.titular, 160);
+  // SEO (12.2): lo escrito en el panel SEO; si está vacío, el titular y la bajada.
+  const titulo = n.seo?.titulo?.trim() || n.titular;
+  const descripcion = recortar(n.seo?.descripcion?.trim() || n.bajada || n.lectura.porQueImporta || n.titular, 160);
+  const socialTitulo = n.seo?.socialTitulo?.trim() || titulo;
+  const socialDescripcion = recortar(n.seo?.socialDescripcion?.trim() || descripcion, 200);
   const img = n.imagenSocial ?? n.imagen;
   const imagen = img
     ? [{ url: urlAbsoluta(img.src), width: Math.min(1200, img.ancho), height: Math.round((Math.min(1200, img.ancho) * img.alto) / img.ancho), alt: img.alt }]
     : undefined;
   const temas = n.etiquetas.map((t) => t.nombre);
   return {
-    title: { absolute: `${recortar(n.titular, 65)} | ${medio}` },
+    title: { absolute: `${recortar(titulo, 65)} | ${medio}` },
     description: descripcion,
+    keywords: n.seo?.palabras.length ? n.seo.palabras : undefined,
     alternates: url ? { canonical: url } : undefined,
     robots: { index: true, follow: true, "max-image-preview": "large" },
     openGraph: {
       type: "article",
       locale: "es_MX",
       siteName: medio,
-      title: n.titular,
-      description: descripcion,
+      title: socialTitulo,
+      description: socialDescripcion,
       url,
       images: imagen,
       publishedTime: n.publicadaEn ?? undefined,
@@ -43,8 +48,8 @@ export function metadatosNota(n: DatosPlantilla, medio: string): Metadata {
     },
     twitter: {
       card: "summary_large_image",
-      title: n.titular,
-      description: descripcion,
+      title: socialTitulo,
+      description: socialDescripcion,
       images: imagen?.map((i) => ({ url: i.url, alt: i.alt })),
     },
   };

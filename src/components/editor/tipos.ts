@@ -48,6 +48,13 @@ export interface NotaEditor {
   // Historias del día (10.2)
   incluirEnHistorias: boolean;
   tituloCorto: string;
+  // SEO (12.2)
+  seoTitulo: string;
+  seoDescripcion: string;
+  palabraClave: string;
+  palabrasSecundarias: string[];
+  socialTitulo: string;
+  socialDescripcion: string;
 }
 
 export interface FuenteEditor {
@@ -64,6 +71,9 @@ export interface OpcionesEditor {
   municipios: Array<{ id: string; nombre: string }>;
   etiquetas: Array<{ id: string; nombre: string; tipo: string }>;
   imagenes: MediaInfo[];
+  /** Origen del portal (SITE_URL) y nombre del medio, para el semáforo y las vistas previas SEO. */
+  sitio: string;
+  nombreMedio: string;
 }
 
 export interface PermisosEditor {

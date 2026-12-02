@@ -113,6 +113,15 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   await page.getByLabel("Crédito").press("Tab");
   await expect(page.getByText("Datos de la foto guardados.")).toBeVisible();
 
+  // SEO (12.2): sin palabra clave, el semáforo está en rojo y bloquea Publicar.
+  const seo = page.getByRole("region", { name: "SEO" });
+  await expect(seo.getByRole("listitem").filter({ hasText: "Palabra clave principal" })).toContainText("Bloquea");
+  await seo.getByLabel("Palabra clave principal").fill("reforma electoral Tabasco");
+  await seo.getByLabel("Palabras clave secundarias").fill("Congreso, qué cambia");
+  await seo.getByLabel("Meta descripción").fill("El Congreso de Tabasco aprobó la reforma electoral con 25 votos a favor y 10 en contra.");
+  await expect(seo.getByRole("listitem").filter({ hasText: "Palabra clave principal" })).toContainText("Bien");
+  await expect(seo.getByLabel("Vista previa en Google")).toContainText("El Congreso de Tabasco aprobó la reforma electoral");
+
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Guardado." })).toBeVisible();
 
@@ -136,6 +145,8 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   expect(html).toContain("Cambia las reglas para 2027");
   // Etiquetas para redes (14.3)
   expect(html).toContain('property="og:type" content="article"');
+  // La meta descripción escrita en el panel SEO.
+  expect(html).toContain('name="description" content="El Congreso de Tabasco aprobó la reforma electoral con 25 votos');
 
   // La nota pública sin errores de accesibilidad (SPEC 15)
   const vista = await page.context().newPage();
@@ -227,6 +238,7 @@ test("ADMIN: programar una nota a una hora futura", async ({ page }) => {
   await page.getByRole("button", { name: "Fototeca", exact: true }).click();
   await page.getByRole("button", { name: /Usar foto: Pleno del Congreso/ }).first().click();
   await expect(page.getByText("1600 × 900 px")).toBeVisible();
+  await page.getByLabel("Palabra clave principal").fill("Cabildo de Centro presupuesto");
 
   const enCinco = new Date(Date.now() + 5 * 60_000)
     .toLocaleString("sv-SE", { timeZone: "America/Mexico_City" })

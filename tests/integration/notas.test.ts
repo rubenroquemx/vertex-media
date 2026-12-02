@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { crearServicioNotas, ErrorNota, compararInstantaneas, type Instantanea } from "@/server/notas/servicio";
 import { PermisoDenegado } from "@/server/permisos";
+import { buscarCanibalizacion } from "@/server/notas/seo";
 import { hayBase, prismaPruebas, vaciar } from "./ayuda";
 
 const DOC = {
@@ -36,6 +37,7 @@ describe.skipIf(!hayBase)("notas (integración)", () => {
     bajada: "La votación fue de 25 a 10.",
     quePaso: "Se aprobó la reforma.",
     porQueImporta: "Cambia las reglas para 2027.",
+    palabraClave: "reforma electoral Tabasco",
     queSigue: "Se publicará en el Periódico Oficial.",
     cuerpo: DOC,
     cobertura: "TABASCO" as const,
@@ -87,6 +89,43 @@ describe.skipIf(!hayBase)("notas (integración)", () => {
     expect(revs.map((r) => r.motivo)).toEqual(["Publicada", "Enviada a revisión", "Guardado manual"]);
     expect(auditoria).toContain("nota.publicada");
     expect(revalidadas).toContain("/congresos/congreso-tabasco-aprueba-reforma-electoral");
+  });
+
+  it("SEO (12.2): se guarda limpio, queda en el historial y sin palabra clave no se publica", async () => {
+    const notas = servicio();
+    const id = await notas.crear(editor());
+    await notas.guardar(
+      editor(),
+      id,
+      { ...completa(), palabraClave: "", seoTitulo: "Reforma electoral: <b>Tabasco</b>", palabrasSecundarias: ["Congreso", " ", "Congreso"] },
+      { versionEsperada: 1, manual: true },
+    );
+    let n = await notas.cargar(id);
+    expect(n.seoTitulo).toBe("Reforma electoral: Tabasco");
+    expect(n.palabrasSecundarias).toEqual(["Congreso"]);
+    const error = await notas.publicar(editor(), id).catch((e: ErrorNota) => e);
+    expect((error as ErrorNota).checklist?.find((p) => p.clave === "seo")?.ok).toBe(false);
+
+    await notas.guardar(editor(), id, completa(), { versionEsperada: 2, manual: true });
+    await notas.publicar(editor(), id);
+    n = await notas.cargar(id);
+    expect(n.palabraClave).toBe("reforma electoral Tabasco");
+    expect(n.seoTitulo).toBeNull();
+    const revs = await notas.revisiones(id);
+    const cambios = compararInstantaneas(revs.at(-1)!.snapshot as unknown as Instantanea, revs[1]!.snapshot as unknown as Instantanea);
+    expect(cambios.map((c) => c.campo)).toEqual(expect.arrayContaining(["Título SEO", "Palabra clave"]));
+  });
+
+  it("canibalización: otra nota publicada en 30 días con la misma palabra clave, sin importar acentos", async () => {
+    const notas = servicio();
+    const id = await notas.crear(editor());
+    await notas.guardar(editor(), id, { ...completa(), palabraClave: "Reforma Electoral Tabasco" }, { versionEsperada: 1, manual: true });
+    await notas.publicar(editor(), id);
+    const otra = await notas.crear(editor());
+    const encontrada = await buscarCanibalizacion(prisma, otra, "reforma electoral tabásco", new Date(reloj));
+    expect(encontrada?.ruta).toBe("/congresos/congreso-tabasco-aprueba-reforma-electoral");
+    expect(await buscarCanibalizacion(prisma, id, "reforma electoral tabasco", new Date(reloj))).toBeNull();
+    expect(await buscarCanibalizacion(prisma, otra, "reforma electoral tabasco", new Date(reloj + 31 * 86_400_000))).toBeNull();
   });
 
   it("el autoguardado no crea revisiones y detecta conflictos", async () => {

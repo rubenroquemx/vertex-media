@@ -1,6 +1,7 @@
 import { marcasPendientes } from "./documento";
 import { erroresBloques, textoBloques } from "./bloques";
 import { PISO_PALABRAS, POR_QUE_TE_IMPORTA_MAX } from "./lectura";
+import type { ReglaSeo } from "./seo";
 
 /**
  * Checklist que bloquea Publicar (SPEC 9; DECISIONES D8). Función pura: la usan el editor (en vivo)
@@ -27,6 +28,8 @@ export interface DatosChecklist {
   palabrasPropias: number;
   esBreve: boolean;
   queFaltaSaber: string | null;
+  /** Semáforo SEO (12.2): las reglas en rojo bloquean. */
+  seo: ReglaSeo[];
 }
 
 export interface PuntoChecklist {
@@ -56,6 +59,7 @@ export function revisarChecklist(n: DatosChecklist): PuntoChecklist[] {
   const porQue = n.porQueImporta?.trim() ?? "";
   const titular = n.titular.trim();
   const img = n.imagen;
+  const rojos = n.seo.filter((r) => r.nivel === "rojo");
   return [
     {
       clave: "titular",
@@ -118,10 +122,10 @@ export function revisarChecklist(n: DatosChecklist): PuntoChecklist[] {
     },
     {
       clave: "seo",
-      texto: "SEO completo",
-      ok: false,
-      bloquea: false,
-      detalle: "Pendiente: llega en la fase 3",
+      texto: "SEO sin reglas en rojo",
+      ok: rojos.length === 0,
+      bloquea: true,
+      detalle: rojos.length ? rojos.map((r) => r.texto).join(" · ") : undefined,
     },
   ];
 }

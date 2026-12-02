@@ -7,6 +7,8 @@ import { puede, puedeEditarNota } from "@/server/permisos";
 import type { MediaInfo, NotaEditor, OpcionesEditor, PermisosEditor } from "@/components/editor/tipos";
 import type { Media, Rol } from "@/generated/prisma/client";
 import { rutaPublica } from "./servicio";
+import { env } from "@/server/env";
+import { leerAjuste } from "@/server/portal/sitio";
 
 /** Datos que el panel le pasa al editor (solo lo necesario, sin secretos). */
 
@@ -41,10 +43,11 @@ export async function datosEditor(id: string, usuario: { id: string; rol: Rol })
   });
   if (!n) return null;
 
-  const [secciones, etiquetas, imagenes] = await Promise.all([
+  const [secciones, etiquetas, imagenes, nombreMedio] = await Promise.all([
     prisma.section.findMany({ where: { deletedAt: null, activa: true }, orderBy: { orden: "asc" }, select: { id: true, nombre: true } }),
     prisma.tag.findMany({ where: { deletedAt: null }, orderBy: { nombre: "asc" }, select: { id: true, nombre: true, tipo: true } }),
     prisma.media.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" }, take: 30 }),
+    leerAjuste("nombreMedio").catch(() => null),
   ]);
 
   const nota: NotaEditor = {
@@ -77,6 +80,12 @@ export async function datosEditor(id: string, usuario: { id: string; rol: Rol })
     metodo: n.metodo ?? "",
     incluirEnHistorias: n.incluirEnHistorias,
     tituloCorto: n.tituloCorto ?? "",
+    seoTitulo: n.seoTitulo ?? "",
+    seoDescripcion: n.seoDescripcion ?? "",
+    palabraClave: n.palabraClave ?? "",
+    palabrasSecundarias: n.palabrasSecundarias,
+    socialTitulo: n.socialTitulo ?? "",
+    socialDescripcion: n.socialDescripcion ?? "",
     pregunta: n.polls[0]
       ? {
           pregunta: n.polls[0].pregunta,
@@ -97,6 +106,8 @@ export async function datosEditor(id: string, usuario: { id: string; rol: Rol })
     municipios: etiquetas.filter((t) => t.tipo === "MUNICIPIO").map(({ id: i, nombre }) => ({ id: i, nombre })),
     etiquetas,
     imagenes: imagenes.map(mediaInfo),
+    sitio: env().SITE_URL.replace(/\/$/, ""),
+    nombreMedio: typeof nombreMedio === "string" && nombreMedio.trim() ? nombreMedio.trim() : "Vertex",
   };
   const permisos: PermisosEditor = {
     editar: puedeEditarNota(usuario, n),

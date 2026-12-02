@@ -46,6 +46,13 @@ export function aPlantilla(n: NotaConTodo): DatosPlantilla {
     ruta: n.seccion ? `/${n.seccion.slug}/${n.slug}` : null,
     titular: n.titular,
     bajada: n.bajada,
+    seo: {
+      titulo: n.seoTitulo,
+      descripcion: n.seoDescripcion,
+      socialTitulo: n.socialTitulo,
+      socialDescripcion: n.socialDescripcion,
+      palabras: [n.palabraClave, ...n.palabrasSecundarias].filter((p): p is string => Boolean(p?.trim())),
+    },
     cuerpo: n.cuerpo as unknown as NodoTipTap,
     cobertura: n.cobertura,
     tipo: n.tipo,

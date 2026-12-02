@@ -15,7 +15,9 @@ import {
   POR_QUE_TE_IMPORTA_MAX,
   type GrupoAfectado,
 } from "@/lib/notas/lectura";
-import { cambiarEstado, crearEtiquetaDesdeNota, guardarNota, latido } from "@/app/admin/(panel)/notas/acciones";
+import { cambiarEstado, crearEtiquetaDesdeNota, guardarNota, latido, revisarCanibalizacion } from "@/app/admin/(panel)/notas/acciones";
+import { revisarSeo } from "@/lib/notas/seo";
+import { PanelSeo, type CamposSeo } from "./PanelSeo";
 import { extensiones } from "./extensiones";
 import { BarraHerramientas, type BloqueInsertable } from "./BarraHerramientas";
 import { DialogoBloque } from "./DialogoBloque";
@@ -61,6 +63,7 @@ type Campos = Pick<
   | "pregunta"
   | "incluirEnHistorias"
   | "tituloCorto"
+  | keyof CamposSeo
 >;
 
 export function EditorNota({
@@ -98,6 +101,12 @@ export function EditorNota({
     pregunta: nota.pregunta,
     incluirEnHistorias: nota.incluirEnHistorias,
     tituloCorto: nota.tituloCorto,
+    seoTitulo: nota.seoTitulo,
+    seoDescripcion: nota.seoDescripcion,
+    palabraClave: nota.palabraClave,
+    palabrasSecundarias: nota.palabrasSecundarias,
+    socialTitulo: nota.socialTitulo,
+    socialDescripcion: nota.socialDescripcion,
   });
   const [version, setVersion] = useState(nota.version);
   const [sucio, setSucio] = useState(false);
@@ -110,6 +119,8 @@ export function EditorNota({
   const [imagenes, setImagenes] = useState<MediaInfo[]>(opciones.imagenes);
   const [cuerpoTexto, setCuerpoTexto] = useState(() => textoPlano(nota.cuerpo));
   const [propias, setPropias] = useState(() => palabrasPropias(nota.cuerpo));
+  const [doc, setDoc] = useState<NodoTipTap>(nota.cuerpo);
+  const [canibalizacion, setCanibalizacion] = useState<{ titular: string; ruta: string | null } | null>(null);
   const [tipoCambio, setTipoCambio] = useState<"actualizacion" | "correccion">("actualizacion");
   const [textoCorreccion, setTextoCorreccion] = useState("");
   const [fechaProgramar, setFechaProgramar] = useState(nota.programadaPara ?? "");
@@ -132,6 +143,7 @@ export function EditorNota({
       const doc = e.getJSON() as NodoTipTap;
       setCuerpoTexto(textoPlano(doc));
       setPropias(palabrasPropias(doc));
+      setDoc(doc);
     },
   });
 
@@ -139,6 +151,36 @@ export function EditorNota({
     setCampos((c) => ({ ...c, [k]: v }));
     setSucio(true);
   };
+
+  // Canibalización (12.1): se consulta al servidor cuando la palabra clave deja de cambiar.
+  useEffect(() => {
+    const clave = campos.palabraClave.trim();
+    const t = setTimeout(
+      () => {
+        if (!clave) setCanibalizacion(null);
+        else revisarCanibalizacion({ csrf, id: nota.id, palabraClave: clave }).then(setCanibalizacion, () => setCanibalizacion(null));
+      },
+      clave ? 800 : 0,
+    );
+    return () => clearTimeout(t);
+  }, [campos.palabraClave, csrf, nota.id]);
+
+  const reglasSeo = useMemo(
+    () =>
+      revisarSeo({
+        titular: campos.titular,
+        bajada: campos.bajada,
+        seoTitulo: campos.seoTitulo,
+        seoDescripcion: campos.seoDescripcion,
+        palabraClave: campos.palabraClave,
+        palabrasSecundarias: campos.palabrasSecundarias,
+        cuerpo: doc,
+        imagenAlt: campos.imagen?.alt ?? null,
+        canibalizacion,
+        sitio: opciones.sitio,
+      }),
+    [campos, doc, canibalizacion, opciones.sitio],
+  );
 
   const checklist = useMemo(
     () =>
@@ -158,8 +200,9 @@ export function EditorNota({
         palabrasPropias: propias,
         esBreve: campos.esBreve,
         queFaltaSaber: campos.queFaltaSaber,
+        seo: reglasSeo,
       }),
-    [campos, cuerpoTexto, propias],
+    [campos, cuerpoTexto, propias, reglasSeo],
   );
   const aprobado = checklistAprobado(checklist);
 
@@ -682,6 +725,18 @@ export function EditorNota({
               ))}
             </ul>
           </section>
+
+          <PanelSeo
+            campos={campos}
+            cambiar={(k, v) => cambiar(k, v as Campos[typeof k])}
+            reglas={reglasSeo}
+            titular={campos.titular}
+            bajada={campos.bajada}
+            imagenUrl={campos.imagen?.url ?? null}
+            url={`${opciones.sitio}${nota.rutaPublica ?? ""}`}
+            nombreMedio={opciones.nombreMedio}
+            soloLectura={soloLectura}
+          />
 
           <section className={s.panel}>
             <h2>Clasificación</h2>

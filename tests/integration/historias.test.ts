@@ -17,6 +17,7 @@ describe.skipIf(!hayBase)("historias del día (integración)", () => {
     bajada: "B.",
     quePaso: "Q.",
     porQueImporta: "P.",
+    palabraClave: "nota de prueba",
     queSigue: "S.",
     cuerpo: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Texto breve." }] }] },
     cobertura: "TABASCO",

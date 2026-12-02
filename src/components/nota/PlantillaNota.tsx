@@ -63,6 +63,8 @@ export interface DatosPlantilla {
   }>;
   pregunta: { id: string; pregunta: string; opciones: string[] } | null;
   correcciones: Array<{ fecha: string; texto: string }>;
+  /** SEO (12.2): vacíos = se usan el titular y la bajada. */
+  seo?: { titulo: string | null; descripcion: string | null; socialTitulo: string | null; socialDescripcion: string | null; palabras: string[] };
 }
 
 export interface ExtrasNota {

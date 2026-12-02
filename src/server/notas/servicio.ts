@@ -3,6 +3,7 @@ import type { Prisma, PrismaClient, Rol } from "@/generated/prisma/client";
 import { Cobertura, TipoNota } from "@/generated/prisma/enums";
 import { esquemaDocumento, textoPlano, tiempoLectura, type NodoTipTap } from "@/lib/notas/documento";
 import { checklistAprobado, revisarChecklist, type PuntoChecklist } from "@/lib/notas/checklist";
+import { revisarSeo, SEO_SECUNDARIAS_MAX } from "@/lib/notas/seo";
 import { TIPOS_BLOQUE } from "@/lib/notas/bloques";
 import { esGrupo, MAX_GRUPOS, palabrasPropias } from "@/lib/notas/lectura";
 import { enlaceSeguro } from "@/lib/notas/urls";
@@ -81,6 +82,16 @@ export const esquemaGuardar = z.object({
   metodo: textoCorto(1500),
   incluirEnHistorias: z.boolean().default(false),
   tituloCorto: textoCorto(90),
+  // SEO (12.2): todo opcional; vacío = se usa el titular o la bajada.
+  seoTitulo: textoCorto(120),
+  seoDescripcion: textoCorto(320),
+  palabraClave: textoCorto(120),
+  palabrasSecundarias: z
+    .array(z.string().trim().max(120).transform((v) => soloTexto(v)))
+    .max(SEO_SECUNDARIAS_MAX, `Máximo ${SEO_SECUNDARIAS_MAX} palabras secundarias.`)
+    .default([]),
+  socialTitulo: textoCorto(200),
+  socialDescripcion: textoCorto(400),
   // Pregunta rápida opcional (10.1): de 2 a 4 opciones. null la desactiva.
   pregunta: z
     .object({
@@ -154,6 +165,12 @@ function instantanea(n: NotaCompleta) {
     bloques: n.bloques,
     esBreve: n.esBreve,
     metodo: n.metodo,
+    seoTitulo: n.seoTitulo,
+    seoDescripcion: n.seoDescripcion,
+    palabraClave: n.palabraClave,
+    palabrasSecundarias: n.palabrasSecundarias,
+    socialTitulo: n.socialTitulo,
+    socialDescripcion: n.socialDescripcion,
   };
 }
 
@@ -182,6 +199,18 @@ export function datosChecklist(n: NotaCompleta) {
     palabrasPropias: n.palabrasPropias,
     esBreve: n.esBreve,
     queFaltaSaber: n.queFaltaSaber,
+    // La canibalización solo avisa (amarillo): el servidor no la necesita para decidir si se publica.
+    seo: revisarSeo({
+      titular: n.titular,
+      bajada: n.bajada,
+      seoTitulo: n.seoTitulo,
+      seoDescripcion: n.seoDescripcion,
+      palabraClave: n.palabraClave,
+      palabrasSecundarias: n.palabrasSecundarias,
+      cuerpo: n.cuerpo as unknown as NodoTipTap,
+      imagenAlt: n.imagen?.alt ?? null,
+      canibalizacion: null,
+    }),
   });
 }
 
@@ -395,6 +424,12 @@ export function crearServicioNotas(d: DependenciasNotas) {
             metodo: datos.metodo ?? null,
             incluirEnHistorias: datos.incluirEnHistorias,
             tituloCorto: datos.tituloCorto ?? null,
+            seoTitulo: datos.seoTitulo || null,
+            seoDescripcion: datos.seoDescripcion || null,
+            palabraClave: datos.palabraClave || null,
+            palabrasSecundarias: [...new Set(datos.palabrasSecundarias.filter(Boolean))],
+            socialTitulo: datos.socialTitulo || null,
+            socialDescripcion: datos.socialDescripcion || null,
             version: { increment: 1 },
             editorId: actor.id !== actual.autorId ? actor.id : actual.editorId,
             ...(publicada ? { actualizadaEn: ahora() } : {}),
@@ -648,6 +683,17 @@ export function crearServicioNotas(d: DependenciasNotas) {
                   metodo: s.metodo,
                 }
               : {}),
+            // Las revisiones anteriores a la Fase 3 no traen el SEO: se conserva el actual.
+            ...(s.palabrasSecundarias !== undefined
+              ? {
+                  seoTitulo: s.seoTitulo,
+                  seoDescripcion: s.seoDescripcion,
+                  palabraClave: s.palabraClave,
+                  palabrasSecundarias: s.palabrasSecundarias,
+                  socialTitulo: s.socialTitulo,
+                  socialDescripcion: s.socialDescripcion,
+                }
+              : {}),
             palabrasPropias: palabrasPropias(s.cuerpo as unknown as NodoTipTap),
             version: { increment: 1 },
             ...(n.estado === "PUBLICADA" ? { actualizadaEn: ahora() } : {}),
@@ -687,6 +733,12 @@ export function compararInstantaneas(a: Instantanea, b: Instantanea) {
     ["queFaltaSaber", "Qué falta saber"],
     ["esBreve", "Breve"],
     ["metodo", "Cómo hicimos esta nota"],
+    ["seoTitulo", "Título SEO"],
+    ["seoDescripcion", "Meta descripción"],
+    ["palabraClave", "Palabra clave"],
+    ["palabrasSecundarias", "Palabras secundarias"],
+    ["socialTitulo", "Título para redes"],
+    ["socialDescripcion", "Descripción para redes"],
   ];
   const cambios: Array<{ campo: string; antes: string; despues: string }> = [];
   const texto = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v));

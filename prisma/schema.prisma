@@ -297,6 +297,13 @@ model Article {
   // Historias del día (10.2)
   incluirEnHistorias Boolean                  @default(false)
   tituloCorto        String?                  @db.VarChar(90)
+  // SEO (12.2): todo opcional; si está vacío se usa el titular o la bajada. La IA lo propone en la Fase 5.
+  seoTitulo           String?                 @db.VarChar(120)
+  seoDescripcion      String?                 @db.VarChar(320)
+  palabraClave        String?                 @db.VarChar(120)
+  palabrasSecundarias String[]                @default([])
+  socialTitulo        String?                 @db.VarChar(200)
+  socialDescripcion   String?                 @db.VarChar(400)
   // Se incrementa en cada guardado; evita que un autoguardado pise la edición de otra persona.
   version        Int                      @default(1)
   // Búsqueda de texto completo en español: columna generada en la migración (no la escribe la app).

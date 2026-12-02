@@ -72,9 +72,10 @@ describe("checklist de publicación", () => {
     palabrasPropias: 320,
     esBreve: false,
     queFaltaSaber: null,
+    seo: [{ clave: "palabra_clave", texto: "Palabra clave principal", nivel: "verde" }],
   };
 
-  it("aprueba una nota completa (el SEO no bloquea en la fase 1)", () => {
+  it("aprueba una nota completa", () => {
     expect(checklistAprobado(revisarChecklist(completa))).toBe(true);
   });
 
@@ -91,6 +92,7 @@ describe("checklist de publicación", () => {
     ["sin sección", { seccionId: null }],
     ["con [VERIFICAR]", { cuerpoTexto: "Fueron [VERIFICAR] votos" }],
     ["con [FALTA]", { queSigue: "[FALTA: fecha]" }],
+    ["SEO en rojo", { seo: [{ clave: "palabra_clave", texto: "Palabra clave principal", nivel: "rojo" }] }],
   ])("bloquea: %s", (_, cambio) => {
     expect(checklistAprobado(revisarChecklist({ ...completa, ...cambio }))).toBe(false);
   });

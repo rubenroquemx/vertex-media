@@ -25,6 +25,7 @@ describe.skipIf(!hayBase)("nota de la Fase 2 (integración)", () => {
     bajada: "Bajada.",
     quePaso: "Se aprobó.",
     porQueImporta: "Cambia las reglas.",
+    palabraClave: "reforma electoral Tabasco",
     queSigue: "Publicación.",
     cuerpo: parrafos(25),
     cobertura: "TABASCO" as const,

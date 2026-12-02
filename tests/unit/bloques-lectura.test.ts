@@ -140,6 +140,7 @@ describe("checklist de la Fase 2", () => {
     palabrasPropias: 320,
     esBreve: false,
     queFaltaSaber: null,
+    seo: [],
   };
   const falla = (cambios: Partial<DatosChecklist>) =>
     revisarChecklist({ ...base, ...cambios })

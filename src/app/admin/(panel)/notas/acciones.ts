@@ -16,6 +16,7 @@ import { desdeLocalCdmx } from "@/lib/fechas";
 import type { PuntoChecklist } from "@/lib/notas/checklist";
 import { invalidarPortal } from "@/server/portal/cache";
 import { prisma } from "@/server/db";
+import { buscarCanibalizacion } from "@/server/notas/seo";
 
 /**
  * Acciones del editor de notas. Todas: sesión, token CSRF, validación con Zod y permisos
@@ -181,4 +182,17 @@ export async function guardarDatosImagen(entrada: { csrf: string; id: string; da
     }
     return fallo(e);
   }
+}
+
+/** Semáforo SEO: ¿otra nota publicada en los últimos 30 días usa la misma palabra clave? (12.1) */
+export async function revisarCanibalizacion(entrada: {
+  csrf: string;
+  id: string;
+  palabraClave: string;
+}): Promise<{ titular: string; ruta: string | null } | null> {
+  const s = await actor(entrada.csrf);
+  exigir(s.usuario.rol, "nota.crear");
+  const clave = z.string().max(120).safeParse(entrada.palabraClave);
+  if (!clave.success) return null;
+  return buscarCanibalizacion(prisma, id.parse(entrada.id), clave.data);
 }
