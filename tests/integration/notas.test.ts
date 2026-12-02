@@ -14,6 +14,7 @@ describe.skipIf(!hayBase)("notas (integración)", () => {
   let reloj: number;
   let auditoria: string[];
   let revalidadas: string[];
+  let avisadas: string[];
   let ids: { admin: string; editor: string; redactor: string; seccion: string; seccion2: string; tag: string; imagen: string };
 
   const servicio = () =>
@@ -24,6 +25,9 @@ describe.skipIf(!hayBase)("notas (integración)", () => {
       },
       alPublicar: (r) => {
         revalidadas.push(...r);
+      },
+      avisarBuscadores: (r) => {
+        avisadas.push(...r);
       },
       ahora: () => new Date(reloj),
     });
@@ -55,6 +59,7 @@ describe.skipIf(!hayBase)("notas (integración)", () => {
     reloj = Date.UTC(2026, 10, 30, 18, 0, 0);
     auditoria = [];
     revalidadas = [];
+    avisadas = [];
     const u = (rol: "ADMIN" | "EDITOR" | "REDACTOR") =>
       prisma.user.create({ data: { email: `${rol}@x.test`, nombre: rol, slug: rol.toLowerCase(), rol } });
     const [a, e, r] = await Promise.all([u("ADMIN"), u("EDITOR"), u("REDACTOR")]);
@@ -126,6 +131,31 @@ describe.skipIf(!hayBase)("notas (integración)", () => {
     expect(encontrada?.ruta).toBe("/congresos/congreso-tabasco-aprueba-reforma-electoral");
     expect(await buscarCanibalizacion(prisma, id, "reforma electoral tabasco", new Date(reloj))).toBeNull();
     expect(await buscarCanibalizacion(prisma, otra, "reforma electoral tabasco", new Date(reloj + 31 * 86_400_000))).toBeNull();
+  });
+
+  it("IndexNow (14.4): avisa al publicar, actualizar y retirar; una Breve nueva no se avisa", async () => {
+    const notas = servicio();
+    const breve = await notas.crear(editor());
+    await notas.guardar(editor(), breve, completa(), { versionEsperada: 1, manual: true });
+    await notas.publicar(editor(), breve);
+    expect(avisadas).toEqual([]);
+
+    const larga = await notas.crear(editor());
+    await notas.guardar(editor(), larga, { ...completa(), titular: "Otra nota sobre el Congreso", esBreve: false }, { versionEsperada: 1, manual: true });
+    await prisma.article.update({ where: { id: larga }, data: { palabrasPropias: 400 } });
+    await notas.publicar(editor(), larga);
+    expect(avisadas).toEqual(["/congresos/otra-nota-congreso"]);
+
+    avisadas = [];
+    await notas.guardar(editor(), breve, completa(), {
+      versionEsperada: (await notas.cargar(breve)).version,
+      manual: true,
+      cambioPublicado: { tipo: "actualizacion" },
+    });
+    expect(avisadas).toEqual(["/congresos/congreso-tabasco-aprueba-reforma-electoral"]);
+    avisadas = [];
+    await notas.retirar(editor(), breve, "Prueba");
+    expect(avisadas).toEqual(["/congresos/congreso-tabasco-aprueba-reforma-electoral"]);
   });
 
   it("el autoguardado no crea revisiones y detecta conflictos", async () => {

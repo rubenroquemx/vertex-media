@@ -16,6 +16,8 @@ import { alertar, resolver, type CanalesAlerta } from "@/server/alertas";
 import type { Kv } from "@/server/kv";
 import { firmaAviso } from "@/server/portal/aviso-interno";
 import { enviarSintesis } from "@/server/boletin/servicio";
+import { claveIndexNow, enviarIndexNow, ErrorIndexNow } from "@/lib/seo/indexnow";
+import { colaIndexNow, urlsDe } from "@/server/indexnow-cola";
 
 const env = parseEnv(process.env);
 const prisma = crearPrisma(env.DATABASE_URL);
@@ -66,7 +68,24 @@ const auditar = async (e: { accion: string; entidad?: string; entidadId?: string
   });
 };
 
-const notas = crearServicioNotas({ prisma, auditar });
+const indexNow = colaIndexNow(redis);
+const notas = crearServicioNotas({ prisma, auditar, avisarBuscadores: (rutas) => indexNow.agregar(urlsDe(env.SITE_URL, rutas)) });
+
+/** IndexNow (14.4): manda los avisos pendientes cada minuto; si responde con error, avisa a los ADMIN (13.2). */
+async function avisarIndexNow() {
+  try {
+    const r = await enviarIndexNow({
+      cola: indexNow,
+      sitio: env.SITE_URL,
+      clave: claveIndexNow({ clave: env.INDEXNOW_KEY, secreto: env.SESSION_SECRET }),
+    });
+    if (r.enviadas) console.log(`[worker] IndexNow: ${r.enviadas} direcciones avisadas`);
+    if (r.estado) await resolver(canales, "indexnow");
+  } catch (e) {
+    if (!(e instanceof ErrorIndexNow)) throw e;
+    await alertar(canales, "indexnow", "IndexNow responde con error", e.message);
+  }
+}
 
 /** Pide a la web que invalide el caché del portal (D40). Si falla, el caché vence solo en 5 minutos. */
 async function avisarPortal() {
@@ -169,6 +188,7 @@ async function iniciar() {
   // Tareas repetidas cada minuto (idempotentes por su id fijo).
   await cola.upsertJobScheduler("publicar-programadas", { every: 60_000 }, { name: "publicar-programadas" });
   await cola.upsertJobScheduler("revisar-salud", { every: 60_000 }, { name: "revisar-salud" });
+  await cola.upsertJobScheduler("indexnow", { every: 60_000 }, { name: "indexnow" });
   await cola.upsertJobScheduler("boletin-7am", { pattern: "0 7 * * 1-5", tz: "America/Mexico_City" }, { name: "boletin" });
 
   const worker = new Worker(
@@ -177,6 +197,7 @@ async function iniciar() {
       if (job.name === "publicar-programadas") return publicarProgramadas();
       if (job.name === "revisar-salud") return revisar();
       if (job.name === "boletin") return boletin();
+      if (job.name === "indexnow") return avisarIndexNow();
     },
     { connection: conexion, concurrency: 1 },
   );

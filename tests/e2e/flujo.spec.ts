@@ -148,6 +148,15 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   // Datos estructurados (12.3): NewsArticle y migas, con el nonce de la CSP.
   expect(html).toMatch(/<script type="application\/ld\+json" nonce="[^"]+">[^<]*"@type":"NewsArticle"/);
   expect(html).toContain('"@type":"BreadcrumbList"');
+  // Sitemaps y RSS (12.3): la nota recién publicada aparece (es Breve: fuera del sitemap de noticias, 10.5).
+  const conRuta = (t: string) => t.includes(`${rutaNota}<`);
+  expect(conRuta(await (await request.get("/sitemap-news.xml")).text())).toBe(false);
+  const indice = await (await request.get("/sitemap.xml")).text();
+  const mes = /\/sitemaps\/notas-\d{4}-\d{2}\.xml/.exec(indice)?.[0];
+  expect(mes).toBeTruthy();
+  expect(conRuta(await (await request.get(mes!)).text())).toBe(true);
+  expect(conRuta(await (await request.get("/rss/tabasco.xml")).text())).toBe(true);
+  expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /admin");
   // La meta descripción escrita en el panel SEO.
   expect(html).toContain('name="description" content="El Congreso de Tabasco aprobó la reforma electoral con 25 votos');
 

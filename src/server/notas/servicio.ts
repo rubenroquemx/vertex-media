@@ -28,6 +28,8 @@ export interface DependenciasNotas {
   auditar: (e: { accion: string; userId?: string | null; entidad?: string; entidadId?: string; detalles?: Record<string, unknown> }) => Promise<void>;
   /** Avisa al portal que una ruta cambió (revalidar caché). */
   alPublicar?: (rutas: string[]) => Promise<void> | void;
+  /** IndexNow (14.4): rutas públicas que cambiaron. Las Breves nuevas no se avisan (10.5). */
+  avisarBuscadores?: (rutas: string[]) => Promise<void> | void;
   ahora?: () => Date;
 }
 
@@ -337,9 +339,13 @@ export function crearServicioNotas(d: DependenciasNotas) {
     }
   }
 
-  async function revalidar(rutas: Array<string | null>) {
-    const validas = rutas.filter((r): r is string => Boolean(r));
+  async function revalidar(rutas: Array<string | null>, opciones: { avisar?: boolean } = {}) {
+    const validas = [...new Set(rutas.filter((r): r is string => Boolean(r)))];
     if (validas.length) await d.alPublicar?.([...validas, "/correcciones", "/"]);
+    if (validas.length && opciones.avisar !== false) {
+      // Si la cola de avisos falla, la nota ya está publicada: no se revierte nada.
+      await Promise.resolve(d.avisarBuscadores?.(validas)).catch(() => undefined);
+    }
   }
 
   return {
@@ -544,7 +550,8 @@ export function crearServicioNotas(d: DependenciasNotas) {
       });
       await d.auditar({ accion: "nota.publicada", userId: actor.id, entidad: "Article", entidadId: id });
       await sincronizarHistoria(db, id, ahora());
-      await revalidar([rutaPublica(pub)]);
+      // Una Breve nueva no se avisa como nota nueva (10.5); si se vuelve a publicar tras un retiro, sí.
+      await revalidar([rutaPublica(pub)], { avisar: !(pub.esBreve && !n.publicadaEn) });
     },
 
     async programar(actor: Actor, id: string, fecha: Date) {
@@ -612,7 +619,7 @@ export function crearServicioNotas(d: DependenciasNotas) {
           publicadas.push(n.id);
           await d.auditar({ accion: "nota.publicada", entidad: "Article", entidadId: n.id, detalles: { programada: true } });
           await sincronizarHistoria(db, n.id, t);
-          await revalidar([rutaPublica(n)]);
+          await revalidar([rutaPublica(n)], { avisar: !(n.esBreve && !n.publicadaEn) });
         }
       }
       return publicadas;

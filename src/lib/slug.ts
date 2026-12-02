@@ -52,5 +52,5 @@ export const SLUGS_RESERVADOS = new Set([
   "nacional", "tabasco", "buscar", "tema", "autor", "admin", "api", "correcciones", "historias",
   "pregunta", "promesas", "replica", "politica-editorial", "como-verificamos", "como-medimos",
   "aviso-de-privacidad", "quienes-somos", "equipo", "contacto", "terminos-y-condiciones", "cookies",
-  "publicidad", "boletin", "sitemap", "rss", "feed", "robots", "_next",
+  "publicidad", "boletin", "sitemap", "sitemaps", "rss", "feed", "robots", "indexnow", "_next",
 ]);

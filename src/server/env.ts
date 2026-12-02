@@ -51,6 +51,8 @@ export const envSchema = z.object({
   // y no aparece el aviso de cookies.
   ADSENSE_CLIENTE: z.preprocess(vacioComoIndefinido, z.string().regex(/^ca-pub-\d{10,20}$/).optional()),
 
+  // IndexNow (14.4): opcional; sin ella, la clave se deriva de SESSION_SECRET.
+  INDEXNOW_KEY: z.preprocess(vacioComoIndefinido, z.string().regex(/^[a-zA-Z0-9-]{8,128}$/).optional()),
   TELEGRAM_BOT_TOKEN: z.preprocess(vacioComoIndefinido, z.string().optional()),
   TELEGRAM_CHAT_ID: z.preprocess(vacioComoIndefinido, z.string().optional()),
   SENTRY_DSN: z.preprocess(vacioComoIndefinido, z.url().optional()),
