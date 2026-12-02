@@ -7,3 +7,6 @@ export function GET() {
     headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
   });
 }
+
+// Se genera en cada solicitud: la construcción (Docker) no tiene variables de entorno ni base de datos.
+export const dynamic = "force-dynamic";

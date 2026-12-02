@@ -8,3 +8,6 @@ export async function GET() {
   const [notas, sitio] = await Promise.all([notasRecientes(), datosSitio()]);
   return respuestaXml(sitemapNoticias(sitio.nombre, notas));
 }
+
+// Se genera en cada solicitud: la construcción (Docker) no tiene variables de entorno ni base de datos.
+export const dynamic = "force-dynamic";

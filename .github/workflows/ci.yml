@@ -115,8 +115,10 @@ jobs:
       - run: npm run lint
       - run: npm test
 
-      - name: Construcción de producción
-        run: npm run build
+      # Sin variables de entorno, igual que en Docker (Easypanel): si una página o ruta intenta generarse
+      # al construir y necesita la base o las variables, falla aquí y no en el servidor.
+      - name: Construcción de producción (sin variables, como en Docker)
+        run: env -i PATH="$PATH" HOME="$HOME" NEXT_TELEMETRY_DISABLED=1 npm run build
 
       - name: Navegador de Playwright
         run: npx playwright install --with-deps chromium
