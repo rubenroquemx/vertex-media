@@ -21,6 +21,14 @@ describe("cabeceras y CSP", () => {
     expect(csp).toContain("object-src 'none'");
   });
 
+  it("los dominios de Google para anuncios solo se abren en el portal y con AdSense configurado", () => {
+    expect(construirCsp("abc", { dev: false })).not.toContain("googlesyndication");
+    expect(construirCsp("abc", { dev: false, adsense: true })).toMatch(/frame-src [^;]*googlesyndication/);
+    expect(construirCsp("abc", { dev: false, adsense: true, panel: true })).not.toContain("googlesyndication");
+    // Los scripts siguen solo con nonce: AdSense lo carga un script propio (strict-dynamic).
+    expect(construirCsp("abc", { dev: false, adsense: true })).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic';");
+  });
+
   it("solo el panel acepta imágenes de Wikimedia Commons; el portal, solo las propias", () => {
     expect(construirCsp("abc", { dev: false, panel: true })).toContain("img-src 'self' blob: data: https://upload.wikimedia.org https://thumb.wikimedia.org");
     expect(construirCsp("abc", { dev: false })).toContain("img-src 'self' blob: data:;");

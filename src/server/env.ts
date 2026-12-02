@@ -47,6 +47,10 @@ export const envSchema = z.object({
   AI_MODEL_LIGHT: z.string().default("claude-haiku-5-5"),
   AI_MONTHLY_BUDGET_USD: z.coerce.number().nonnegative().default(20),
 
+  // AdSense (10.6): la cuenta "ca-pub-…". Sin ella no se dibuja AdSense, la CSP no abre los dominios de Google
+  // y no aparece el aviso de cookies.
+  ADSENSE_CLIENTE: z.preprocess(vacioComoIndefinido, z.string().regex(/^ca-pub-\d{10,20}$/).optional()),
+
   TELEGRAM_BOT_TOKEN: z.preprocess(vacioComoIndefinido, z.string().optional()),
   TELEGRAM_CHAT_ID: z.preprocess(vacioComoIndefinido, z.string().optional()),
   SENTRY_DSN: z.preprocess(vacioComoIndefinido, z.url().optional()),

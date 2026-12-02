@@ -21,6 +21,17 @@ export const MUNICIPIOS_TABASCO = [
 
 const SECCIONES = ["Congresos", "Elecciones 2027", "Verificamos", "Opinión", "Datos"];
 
+// Espacios de publicidad (10.6): vacíos hasta que el ADMIN los llene.
+const ESPACIOS: Array<[clave: string, nombre: string, ubicacion: string, tamanos: string]> = [
+  ["portada-superior", "Portada, arriba", "Portada, debajo de la nota principal", "970×250 escritorio · 320×100 móvil"],
+  ["portada-medio", "Portada, en medio", "Portada, entre Lo último y Tu municipio", "728×90 · 300×250"],
+  ["nota-cuerpo-1", "Nota, dentro del texto", "Nota, después del 3.er párrafo", "300×250 · fluido"],
+  ["nota-cuerpo-2", "Nota, segundo en el texto", "Nota, después del 7.º párrafo (solo con 9 o más)", "300×250 · fluido"],
+  ["nota-lateral", "Nota, columna derecha", "Nota, columna derecha en escritorio, fija al bajar", "300×600 · 300×250"],
+  ["nota-final", "Nota, al final", "Nota, antes de Sigue leyendo", "728×90 · 300×250"],
+  ["seccion-lista", "Listados", "Listados de sección, municipio y tema, cada 8 notas", "728×90 · 300×250"],
+];
+
 const AJUSTES: Record<string, unknown> = {
   nombreMedio: "Vertex",
   topeNotasIaDia: 30,
@@ -62,6 +73,10 @@ async function main() {
     const vacia = !actual || !Array.isArray((actual.cuerpo as { content?: unknown[] })?.content) || !(actual.cuerpo as { content: unknown[] }).content.length;
     if (!actual) await prisma.page.create({ data: { slug: p.slug, titulo: p.titulo, cuerpo: p.cuerpo as object } });
     else if (vacia) await prisma.page.update({ where: { slug: p.slug }, data: { cuerpo: p.cuerpo as object } });
+  }
+
+  for (const [clave, nombre, ubicacion, tamanos] of ESPACIOS) {
+    await prisma.adSlot.upsert({ where: { clave }, update: {}, create: { clave, nombre, ubicacion, tamanos } });
   }
 
   for (const [clave, valor] of Object.entries(AJUSTES)) {

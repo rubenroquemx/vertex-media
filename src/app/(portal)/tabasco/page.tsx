@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { anunciosVigentes } from "@/server/portal/anuncios";
+import { env } from "@/server/env";
 import { Listado } from "@/components/portal/Listado";
 import { MapaTabasco } from "@/components/portal/MapaTabasco";
 import { notasDe, paginaValida } from "@/server/portal/listados";
@@ -21,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Tabasco({ searchParams }: Props) {
   const n = paginaValida((await searchParams).pagina);
-  const [pagina, sitio] = await Promise.all([notasDe({ cobertura: "TABASCO" }, n), datosSitio()]);
+  const [pagina, sitio, anuncios] = await Promise.all([notasDe({ cobertura: "TABASCO" }, n), datosSitio(), anunciosVigentes()]);
   return (
     <Listado
       titulo="Tabasco"
@@ -48,6 +50,7 @@ export default async function Tabasco({ searchParams }: Props) {
       }
       pagina={pagina}
       ruta="/tabasco"
+      publicidad={{ anuncios, adsense: env().ADSENSE_CLIENTE, cobertura: "TABASCO" }}
     />
   );
 }

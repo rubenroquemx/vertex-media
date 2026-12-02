@@ -11,19 +11,24 @@ export function generarNonce(): string {
   return btoa(bin);
 }
 
-export function construirCsp(nonce: string, opciones: { dev: boolean; panel?: boolean }): string {
+/** Dominios que usa AdSense (10.6): solo se abren en el portal y solo si hay cuenta configurada. */
+const GOOGLE_ANUNCIOS =
+  "https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com https://*.adtrafficquality.google";
+
+export function construirCsp(nonce: string, opciones: { dev: boolean; panel?: boolean; adsense?: boolean }): string {
   const { dev, panel = false } = opciones;
+  const ads = Boolean(opciones.adsense) && !panel;
   const directivas = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     // En desarrollo Next.js inyecta estilos en línea para la recarga en vivo.
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     // En el panel se ven las miniaturas de Wikimedia Commons antes de importarlas (12.6).
-    `img-src 'self' blob: data:${panel ? " https://upload.wikimedia.org https://thumb.wikimedia.org" : ""}`,
+    `img-src 'self' blob: data:${panel ? " https://upload.wikimedia.org https://thumb.wikimedia.org" : ""}${ads ? ` ${GOOGLE_ANUNCIOS}` : ""}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    `connect-src 'self'${ads ? ` ${GOOGLE_ANUNCIOS}` : ""}`,
     // Videos incrustados en notas (YouTube, X, Facebook).
-    "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://platform.twitter.com https://www.facebook.com",
+    `frame-src https://www.youtube-nocookie.com https://www.youtube.com https://platform.twitter.com https://www.facebook.com${ads ? ` ${GOOGLE_ANUNCIOS}` : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

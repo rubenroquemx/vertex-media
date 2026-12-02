@@ -10,6 +10,9 @@ import { datosPortada } from "@/server/portal/portada";
 import { historiasVigentes } from "@/server/historias";
 import { Historias } from "@/components/portal/historias/Historias";
 import { FormBoletin } from "@/components/portal/boletin/FormBoletin";
+import { EspacioPublicidad } from "@/components/portal/publicidad/EspacioPublicidad";
+import { anunciosVigentes } from "@/server/portal/anuncios";
+import { env } from "@/server/env";
 import { metadatosPagina } from "@/server/portal/metadatos";
 import { datosSitio } from "@/server/portal/sitio";
 import s from "@/components/portal/portada/portada.module.css";
@@ -36,7 +39,8 @@ const VEREDICTO = {
 
 /** Portada del lienzo v2 (SPEC 10). */
 export default async function Portada() {
-  const [p, sitio, historias] = await Promise.all([datosPortada(), datosSitio(), historiasVigentes()]);
+  const [p, sitio, historias, anuncios] = await Promise.all([datosPortada(), datosSitio(), historiasVigentes(), anunciosVigentes()]);
+  const adsense = env().ADSENSE_CLIENTE;
   const dias = diasHasta(JORNADA_2027);
   const palabrasEsencial = p.esencial.reduce((a, e) => a + e.linea.split(/\s+/).length, 0);
   return (
@@ -80,6 +84,7 @@ export default async function Portada() {
         {p.principal ? (
           <div className={s.principal}>
             <TarjetaNota n={p.principal} variante="destacada" nivel={2} principal />
+            <EspacioPublicidad anuncios={anuncios} espacio="portada-superior" adsense={adsense} />
           </div>
         ) : (
           <p className={l.vacio}>Muy pronto, las primeras notas.</p>
@@ -103,6 +108,8 @@ export default async function Portada() {
           </FiltroLoUltimo>
         </section>
       </div>
+
+      <EspacioPublicidad anuncios={anuncios} espacio="portada-medio" adsense={adsense} />
 
       <section aria-labelledby="herramientas-titulo">
         <h2 id="herramientas-titulo" className={s.tituloSeccion}>

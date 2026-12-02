@@ -5,6 +5,8 @@ import { glosario, notaPublicada, notasRelacionadas } from "@/server/notas/publi
 import { masLeidas } from "@/server/portal/lecturas";
 import { datosSitio } from "@/server/portal/sitio";
 import { metadatosNota } from "@/server/portal/metadatos";
+import { anunciosVigentes, avisosVigentes } from "@/server/portal/anuncios";
+import { env } from "@/server/env";
 
 const SLUG = /^[a-z0-9-]{1,120}$/;
 
@@ -22,7 +24,7 @@ export default async function PaginaNota({ params }: Props) {
   if (!SLUG.test(seccion) || !SLUG.test(slug)) notFound();
   const n = await notaPublicada(seccion, slug);
   if (!n) notFound();
-  const [rel, leidas, terminos] = await Promise.all([
+  const [rel, leidas, terminos, anuncios, avisos] = await Promise.all([
     notasRelacionadas(
       n.id,
       n.etiquetas.map((t) => t.id),
@@ -30,11 +32,20 @@ export default async function PaginaNota({ params }: Props) {
     ),
     masLeidas(5),
     glosario(),
+    anunciosVigentes(),
+    avisosVigentes(),
   ]);
   return (
     <PlantillaNota
       n={n}
-      extras={{ ...rel, masLeidas: leidas.filter((t) => t.id !== n.id).slice(0, 5), glosario: terminos }}
+      extras={{
+        ...rel,
+        masLeidas: leidas.filter((t) => t.id !== n.id).slice(0, 5),
+        glosario: terminos,
+        anuncios,
+        avisos,
+        adsense: env().ADSENSE_CLIENTE,
+      }}
     />
   );
 }

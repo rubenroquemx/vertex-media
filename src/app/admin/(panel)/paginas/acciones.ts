@@ -30,7 +30,12 @@ export async function guardarPagina(entrada: {
   const slug = z.string().regex(/^[a-z0-9-]{1,80}$/).safeParse(entrada.slug);
   const titulo = z.string().trim().min(2).max(120).safeParse(entrada.titulo);
   const cuerpo = esquemaDocumento.safeParse(entrada.cuerpo);
-  if (!slug.success || !titulo.success || !cuerpo.success) return { ok: false, mensaje: "Revisa el título y el texto." };
+  if (!slug.success) return { ok: false, mensaje: "Esa página no existe." };
+  if (!titulo.success) return { ok: false, mensaje: "El título debe tener de 2 a 120 caracteres." };
+  if (!cuerpo.success) {
+    console.error("[paginas] texto no válido:", JSON.stringify(cuerpo.error.issues.slice(0, 3)).slice(0, 500));
+    return { ok: false, mensaje: "El texto tiene un formato que no se puede guardar." };
+  }
   const pagina = await prisma.page.findUnique({ where: { slug: slug.data } });
   if (!pagina) return { ok: false, mensaje: "Esa página no existe." };
   const marcas = marcasPendientes(titulo.data, textoPlano(cuerpo.data as NodoTipTap));

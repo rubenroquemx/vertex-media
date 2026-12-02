@@ -104,6 +104,24 @@ enum TipoTarjetaHistoria {
   ESENCIAL
 }
 
+enum TipoAnuncio {
+  IMAGEN
+  ADSENSE
+  VERTEX
+}
+
+enum VersionAnuncio {
+  TODAS
+  ESCRITORIO
+  MOVIL
+}
+
+enum CoincidenciaAviso {
+  ETIQUETA
+  MUNICIPIO
+  SECCION
+}
+
 enum CanalAuditoria {
   PANEL
   MCP
@@ -227,7 +245,8 @@ model Section {
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt DateTime? @db.Timestamptz(3)
 
-  notas Article[]
+  notas  Article[]
+  avisos VertexCta[]
 }
 
 model Article {
@@ -396,6 +415,7 @@ model Tag {
   foto        Media?   @relation("FotoEtiqueta", fields: [fotoId], references: [id], onDelete: SetNull)
   // Fotos de la fototeca con esta etiqueta (persona, institución, municipio, tema).
   fotos       Media[]  @relation("EtiquetasMedia")
+  avisos      VertexCta[] @relation("AvisosEtiqueta")
 
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
@@ -436,6 +456,7 @@ model Media {
   deletedAt DateTime? @db.Timestamptz(3)
 
   etiquetasFoto Tag[]   @relation("EtiquetasMedia")
+  anuncios      AdCreative[] @relation("ImagenAnuncio")
   notas     Article[] @relation("ImagenNota")
   autores   User[]    @relation("FotoAutor")
   etiquetas Tag[]     @relation("FotoEtiqueta")
@@ -493,6 +514,72 @@ model StoryCard {
 
   @@unique([storyId, articleId])
   @@index([caducaEn])
+}
+
+// ─────────────────────────────── Publicidad (10.6) y avisos Vertex (10.7) ───────────────────────────────
+
+// Espacios fijos del diseño (la semilla crea los 7). Vacío = no se dibuja nada.
+model AdSlot {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  clave     String  @unique
+  nombre    String
+  ubicacion String
+  tamanos   String
+  activo    Boolean @default(true)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  creatividades AdCreative[]
+}
+
+model AdCreative {
+  id                 String         @id @default(uuid(7)) @db.Uuid
+  slotId             String         @db.Uuid
+  slot               AdSlot         @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  tipo               TipoAnuncio
+  // IMAGEN y VERTEX: imagen propia (pasa por el mismo proceso de subida, 13.1) y destino.
+  mediaId            String?        @db.Uuid
+  media              Media?         @relation("ImagenAnuncio", fields: [mediaId], references: [id], onDelete: SetNull)
+  urlDestino         String?
+  alt                String?
+  // ADSENSE: solo el número de bloque; el cliente sale de ADSENSE_CLIENTE (D62).
+  adsenseSlot        String?
+  version            VersionAnuncio @default(TODAS)
+  cobertura          Cobertura?
+  seccionesExcluidas String[]       @default([])
+  inicio             DateTime?      @db.Timestamptz(3)
+  fin                DateTime?      @db.Timestamptz(3)
+  // Campañas políticas: quién pagó y cuánto (10.6).
+  pagadoPor          String?
+  monto              Decimal?       @db.Decimal(12, 2)
+  activo             Boolean        @default(true)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([slotId, activo])
+}
+
+// "Datos en Vertex" (10.7): aviso de la casa según etiqueta, municipio o sección; máximo uno por nota.
+model VertexCta {
+  id           String            @id @default(uuid(7)) @db.Uuid
+  coincidencia CoincidenciaAviso
+  tagId        String?           @db.Uuid
+  tag          Tag?              @relation("AvisosEtiqueta", fields: [tagId], references: [id], onDelete: Cascade)
+  sectionId    String?           @db.Uuid
+  section      Section?          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  texto        String            @db.VarChar(160)
+  textoBoton   String            @default("Ver en Vertex") @db.VarChar(40)
+  url          String
+  activo       Boolean           @default(true)
+  prioridad    Int               @default(0)
+
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
 }
 
 // ─────────────────────────────── Tablas de apoyo ───────────────────────────────

@@ -15,6 +15,10 @@ import { HerramientasNota } from "./cliente/HerramientasNota";
 import { PreguntaRapida, TeFueUtil } from "./cliente/Interacciones";
 import { EnlaceMedido } from "./cliente/EnlaceMedido";
 import { FormBoletin } from "@/components/portal/boletin/FormBoletin";
+import { AvisoDatosVertex, EspacioPublicidad } from "@/components/portal/publicidad/EspacioPublicidad";
+import { anunciosPara, elegirAviso, espaciosEnTexto, type AvisoVertex } from "@/lib/publicidad";
+import { contarParrafos } from "@/lib/notas/documento";
+import type { AnuncioPublico } from "@/server/portal/anuncios";
 import s from "./nota.module.css";
 
 /**
@@ -68,6 +72,10 @@ export interface ExtrasNota {
   sigueLeyendo: Array<{ porque: string; nota: Tarjeta }>;
   masLeidas: Tarjeta[];
   glosario: Array<{ termino: string; definicion: string; enlace: string | null }>;
+  /** Publicidad vigente (10.6) y avisos Vertex (10.7). */
+  anuncios?: AnuncioPublico[];
+  avisos?: AvisoVertex[];
+  adsense?: string;
 }
 
 const fecha = (iso: string) => formatearFechaHora(new Date(iso));
@@ -100,6 +108,20 @@ export function PlantillaNota({ n, extras, vistaPrevia = false }: { n: DatosPlan
   const temas = n.etiquetas.filter((t) => t.tipo !== "MUNICIPIO");
   const temaPrincipal = temas[0] ?? null;
   const contexto = extras?.contexto;
+  const anuncios = extras?.anuncios ?? [];
+  const ctxAnuncio = { cobertura: n.cobertura, seccion: n.seccion?.slug ?? null };
+  const espacio = (e: Parameters<typeof EspacioPublicidad>[0]["espacio"]) =>
+    interactiva ? <EspacioPublicidad anuncios={anuncios} espacio={e} contexto={ctxAnuncio} adsense={extras?.adsense} /> : null;
+  const enTexto = espaciosEnTexto(contarParrafos(n.cuerpo), n.esBreve);
+  const aviso =
+    interactiva && extras?.avisos
+      ? elegirAviso(extras.avisos, {
+          tipo: n.tipo,
+          etiquetas: n.etiquetas.map((t) => t.slug),
+          municipio: n.municipio?.slug ?? null,
+          seccion: n.seccion?.slug ?? null,
+        })
+      : null;
   const cobertura = n.cobertura === "TABASCO" ? { texto: "Tabasco", ruta: "/tabasco" } : n.cobertura === "NACIONAL" ? { texto: "Nacional", ruta: "/nacional" } : null;
 
   return (
@@ -188,25 +210,29 @@ export function PlantillaNota({ n, extras, vistaPrevia = false }: { n: DatosPlan
 
         <LecturaVertex d={n.lectura} />
         <BloquesInfograficos bloques={n.bloques} />
+        {aviso ? <AvisoDatosVertex aviso={aviso} nota={n.id} seccion={n.seccion?.slug ?? null} /> : null}
 
         <CuerpoNota
           doc={n.cuerpo}
           nota={interactiva ? n.id : null}
           terminos={terminosDe(n, extras?.glosario ?? [])}
-          insertos={
-            contexto
-              ? {
-                  3: (
-                    <aside className={s.contextoRelacionado} aria-label="Contexto">
-                      <span>Para entender</span>
-                      <EnlaceMedido href={contexto.ruta} punto="contexto" nota={n.id}>
-                        {contexto.titular}
-                      </EnlaceMedido>
-                    </aside>
-                  ),
-                }
-              : {}
-          }
+          insertos={{
+            // Tras el 3.er párrafo: el enlace de contexto (10.1) y el primer espacio de publicidad (10.6).
+            3: (
+              <>
+                {contexto ? (
+                  <aside className={s.contextoRelacionado} aria-label="Contexto">
+                    <span>Para entender</span>
+                    <EnlaceMedido href={contexto.ruta} punto="contexto" nota={n.id}>
+                      {contexto.titular}
+                    </EnlaceMedido>
+                  </aside>
+                ) : null}
+                {enTexto.some((x) => x.espacio === "nota-cuerpo-1") ? espacio("nota-cuerpo-1") : null}
+              </>
+            ),
+            7: enTexto.some((x) => x.espacio === "nota-cuerpo-2") ? espacio("nota-cuerpo-2") : null,
+          }}
         />
 
         {n.iaUsada ? (
@@ -271,6 +297,7 @@ export function PlantillaNota({ n, extras, vistaPrevia = false }: { n: DatosPlan
         ) : null}
 
         {interactiva ? <FormBoletin /> : null}
+        {espacio("nota-final")}
 
         {extras?.sigueLeyendo.length ? (
           <section className={s.sigueLeyendo} aria-labelledby="sigue-titulo">
@@ -294,7 +321,7 @@ export function PlantillaNota({ n, extras, vistaPrevia = false }: { n: DatosPlan
         ) : null}
       </article>
 
-      {extras && (extras.lineaTiempo.length || extras.masLeidas.length) ? (
+      {extras && (extras.lineaTiempo.length || extras.masLeidas.length || (interactiva && anunciosPara(anuncios, "nota-lateral", ctxAnuncio).length)) ? (
         <aside className={s.lateral} aria-label="Más sobre el tema">
           {extras.lineaTiempo.length ? (
             <section>
@@ -309,6 +336,7 @@ export function PlantillaNota({ n, extras, vistaPrevia = false }: { n: DatosPlan
               </ol>
             </section>
           ) : null}
+          {espacio("nota-lateral")}
           {extras.masLeidas.length ? (
             <section>
               <h2>Lo más leído</h2>

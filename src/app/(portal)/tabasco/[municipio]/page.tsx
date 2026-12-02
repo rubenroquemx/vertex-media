@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { anunciosVigentes } from "@/server/portal/anuncios";
+import { env } from "@/server/env";
 import { Listado } from "@/components/portal/Listado";
 import { municipioPorSlug, notasDe, paginaValida } from "@/server/portal/listados";
 import { metadatosPagina } from "@/server/portal/metadatos";
@@ -27,7 +29,7 @@ export default async function Municipio({ params, searchParams }: Props) {
   if (!SLUG.test(municipio)) notFound();
   const m = await municipioPorSlug(municipio);
   if (!m) notFound();
-  const pagina = await notasDe({ municipio: m.slug }, paginaValida((await searchParams).pagina));
+  const [pagina, anuncios] = await Promise.all([notasDe({ municipio: m.slug }, paginaValida((await searchParams).pagina)), anunciosVigentes()]);
   return (
     <Listado
       titulo={m.nombre}
@@ -35,6 +37,7 @@ export default async function Municipio({ params, searchParams }: Props) {
       descripcion={<p>Presidencia municipal, cabildo, obras y política de {m.nombre}.</p>}
       pagina={pagina}
       ruta={`/tabasco/${m.slug}`}
+      publicidad={{ anuncios, adsense: env().ADSENSE_CLIENTE, cobertura: "TABASCO" }}
       vacio={`Todavía no hay notas de ${m.nombre}.`}
     />
   );

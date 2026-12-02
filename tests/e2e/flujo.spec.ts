@@ -60,6 +60,11 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   await page.getByLabel("Qué sigue").fill("Se publicará en el Periódico Oficial.");
   await page.getByRole("textbox", { name: "Cuerpo de la nota" }).click();
   await page.keyboard.type("El pleno del Congreso aprobó la reforma con 25 votos a favor y 10 en contra.");
+  // Un subtítulo H2: sus atributos deben llegar bien al servidor (D64).
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Lo que sigue en el Congreso");
+  await page.getByRole("button", { name: "Subtítulo H2" }).click();
+  await expect(page.getByRole("textbox", { name: "Cuerpo de la nota" }).locator("h2")).toHaveText("Lo que sigue en el Congreso");
 
   // Fase 2: un bloque infográfico (obligatorio en Información) y, con un texto corto, la marca de Breve.
   await page.getByLabel("Agregar bloque").selectOption("puntosClave");
@@ -115,6 +120,7 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   const html = await publica.text();
   expect(html).toContain("El Congreso de Tabasco aprueba la reforma electoral");
   expect(html).toContain("La lectura de Vertex");
+  expect(html).toMatch(/<h2[^>]*>(<span>)?Lo que sigue en el Congreso/);
   expect(html).toContain("Cambia las reglas para 2027");
   // Etiquetas para redes (14.3)
   expect(html).toContain('property="og:type" content="article"');
@@ -218,6 +224,27 @@ test("ADMIN: programar una nota a una hora futura", async ({ page }) => {
   await page.getByRole("button", { name: "Programar", exact: true }).click();
   await expect(page.getByText("Programada", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancelar programación" })).toBeVisible();
+});
+
+test("ADMIN: páginas legales: no se publica con [FALTA]; la política editorial sí y aparece en el pie", async ({ page, request }) => {
+  await entrar(page, E2E.admin.email, E2E.admin.password, true);
+  await page.goto("/admin/paginas/aviso-de-privacidad");
+  await expect(page.getByText(/Faltan datos antes de publicar/)).toBeVisible();
+  await page.getByRole("checkbox", { name: /Publicada/ }).check();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "No se puede publicar" })).toBeVisible();
+  expect((await request.get("/aviso-de-privacidad")).status()).toBe(404);
+
+  await page.goto("/admin/paginas/politica-editorial");
+  await page.getByRole("checkbox", { name: /Publicada/ }).check();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByText("Guardada y publicada.")).toBeVisible();
+  const lector = await page.context().newPage();
+  await lector.goto("/politica-editorial");
+  await expect(lector.getByRole("heading", { level: 1, name: "Política editorial" })).toBeVisible();
+  await expect(lector.getByRole("contentinfo").getByRole("link", { name: "Política editorial" })).toBeVisible();
+  expect(await fallasAxe(lector)).toEqual([]);
+  await lector.close();
 });
 
 test("REDACTOR: no ve Publicar ni las pantallas de administración", async ({ page }) => {

@@ -189,7 +189,8 @@ export function EditorNota({
           fuentes: campos.fuentes
             .filter((f) => f.url.trim() || f.medio.trim())
             .map((f) => ({ ...f, enfoque: f.enfoque ?? null })),
-          cuerpo: editor.getJSON(),
+          // JSON plano: los atributos de TipTap (H2/H3) no son objetos planos y las acciones del servidor no los transmiten (D64).
+          cuerpo: JSON.parse(JSON.stringify(editor.getJSON())),
         },
         cambioPublicado:
           nota.estado === "PUBLICADA"

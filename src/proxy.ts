@@ -48,7 +48,7 @@ export async function proxy(request: NextRequest) {
   const dev = process.env.NODE_ENV === "development";
   const nonce = generarNonce();
   const esPanel = request.nextUrl.pathname.startsWith("/admin");
-  const csp = construirCsp(nonce, { dev, panel: esPanel });
+  const csp = construirCsp(nonce, { dev, panel: esPanel, adsense: Boolean(process.env.ADSENSE_CLIENTE) });
 
   if (!esPanel && request.method === "GET") {
     const especial = await rutaNota(request, csp, dev);

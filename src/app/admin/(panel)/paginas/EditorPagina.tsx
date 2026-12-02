@@ -41,7 +41,7 @@ export function EditorPagina({
   async function guardar() {
     if (!editor) return;
     setMensaje(null);
-    const r = await guardarPagina({ csrf, slug, titulo, cuerpo: editor.getJSON(), publicada });
+    const r = await guardarPagina({ csrf, slug, titulo, cuerpo: JSON.parse(JSON.stringify(editor.getJSON())), publicada });
     setMensaje(r.ok ? { ok: true, texto: publicada ? "Guardada y publicada." : "Guardada (sin publicar)." } : { ok: false, texto: r.mensaje });
   }
 

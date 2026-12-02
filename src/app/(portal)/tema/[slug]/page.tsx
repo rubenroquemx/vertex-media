@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatearFechaHora } from "@/lib/fechas";
 import { Imagen } from "@/components/portal/Imagen";
+import { anunciosVigentes } from "@/server/portal/anuncios";
+import { env } from "@/server/env";
 import { Listado } from "@/components/portal/Listado";
 import { FormBoletin } from "@/components/portal/boletin/FormBoletin";
 import { notasDe, paginaValida, temaPorSlug } from "@/server/portal/listados";
@@ -35,7 +37,11 @@ export default async function Tema({ params, searchParams }: Props) {
   const t = await temaPorSlug(slug);
   if (!t) notFound();
   const n = paginaValida((await searchParams).pagina);
-  const [pagina, primeras] = await Promise.all([notasDe({ tema: t.slug }, n), n === 1 ? null : notasDe({ tema: t.slug }, 1)]);
+  const [pagina, primeras, anuncios] = await Promise.all([
+    notasDe({ tema: t.slug }, n),
+    n === 1 ? null : notasDe({ tema: t.slug }, 1),
+    anunciosVigentes(),
+  ]);
   const linea = [...(primeras ?? pagina).notas].slice(0, 12).reverse();
   return (
     <Listado
@@ -75,6 +81,7 @@ export default async function Tema({ params, searchParams }: Props) {
       }
       pagina={pagina}
       ruta={`/tema/${t.slug}`}
+      publicidad={{ anuncios, adsense: env().ADSENSE_CLIENTE }}
       vacio={`Todavía no hay notas sobre ${t.nombre}.`}
     />
   );

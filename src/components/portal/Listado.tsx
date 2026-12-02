@@ -1,7 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { Pagina } from "@/server/portal/listados";
 import { TarjetaNota } from "./TarjetaNota";
+import { EspacioPublicidad } from "./publicidad/EspacioPublicidad";
+import type { AnuncioPublico } from "@/server/portal/anuncios";
 import s from "./listado.module.css";
 
 /**
@@ -18,6 +20,7 @@ export function Listado({
   ruta,
   consulta,
   vacio = "Todavía no hay notas publicadas aquí.",
+  publicidad,
 }: {
   titulo: string;
   antetitulo?: ReactNode;
@@ -29,6 +32,8 @@ export function Listado({
   /** Otros parámetros que la paginación conserva (por ejemplo, la búsqueda). */
   consulta?: Record<string, string>;
   vacio?: string;
+  /** Espacio "seccion-lista" cada 8 notas (10.6). */
+  publicidad?: { anuncios: AnuncioPublico[]; adsense?: string; cobertura?: "NACIONAL" | "TABASCO" | null; seccion?: string | null };
 }) {
   const [primera, ...resto] = pagina.notas;
   const destacar = pagina.pagina === 1 && primera;
@@ -50,8 +55,20 @@ export function Listado({
           ) : null}
           {(destacar ? resto : pagina.notas).length ? (
             <div className={s.rejilla}>
-              {(destacar ? resto : pagina.notas).map((n) => (
-                <TarjetaNota key={n.id} n={n} variante="normal" nivel={2} />
+              {(destacar ? resto : pagina.notas).map((n, i) => (
+                <Fragment key={n.id}>
+                  <TarjetaNota n={n} variante="normal" nivel={2} />
+                  {publicidad && (i + 1) % 8 === 0 ? (
+                    <div className={s.filaCompleta}>
+                      <EspacioPublicidad
+                        anuncios={publicidad.anuncios}
+                        espacio="seccion-lista"
+                        adsense={publicidad.adsense}
+                        contexto={{ cobertura: publicidad.cobertura, seccion: publicidad.seccion }}
+                      />
+                    </div>
+                  ) : null}
+                </Fragment>
               ))}
             </div>
           ) : null}

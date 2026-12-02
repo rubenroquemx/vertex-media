@@ -17,7 +17,7 @@ export function prismaPruebas(): PrismaClient {
 
 const TABLAS = [
   "AuditLog", "Invitation", "PasswordResetToken", "RecoveryCode", "TrustedDevice", "Session",
-  "ArticleFeedback", "PollVote", "Poll", "StoryCard", "Story", "CoverageLean", "ArticleSource", "ArticleRevision", "AiJob", "_TagsNota", "_EtiquetasMedia",
+  "ArticleFeedback", "PollVote", "Poll", "AdCreative", "AdSlot", "VertexCta", "StoryCard", "Story", "CoverageLean", "ArticleSource", "ArticleRevision", "AiJob", "_TagsNota", "_EtiquetasMedia",
   "Article", "Media", "Tag", "Section", "FeedItem", "Cluster", "Source", "Subscriber", "Page",
   "GlossaryTerm", "Redirect", "Setting", "User",
 ];

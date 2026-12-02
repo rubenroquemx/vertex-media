@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { anunciosVigentes } from "@/server/portal/anuncios";
+import { env } from "@/server/env";
 import { Listado } from "@/components/portal/Listado";
 import { PaginaFija } from "@/components/portal/PaginaFija";
 import { notasDe, paginaValida, seccionPorSlug } from "@/server/portal/listados";
@@ -30,6 +32,14 @@ export default async function Seccion({ params, searchParams }: Props) {
     if (!p) notFound();
     return <PaginaFija pagina={p} />;
   }
-  const pagina = await notasDe({ seccion: s.slug }, paginaValida((await searchParams).pagina));
-  return <Listado titulo={s.nombre} antetitulo="Sección" pagina={pagina} ruta={`/${s.slug}`} />;
+  const [pagina, anuncios] = await Promise.all([notasDe({ seccion: s.slug }, paginaValida((await searchParams).pagina)), anunciosVigentes()]);
+  return (
+    <Listado
+      titulo={s.nombre}
+      antetitulo="Sección"
+      pagina={pagina}
+      ruta={`/${s.slug}`}
+      publicidad={{ anuncios, adsense: env().ADSENSE_CLIENTE, seccion: s.slug }}
+    />
+  );
 }

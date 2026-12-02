@@ -16,7 +16,8 @@ export type PuntoInteraccion =
   | "historia"
   | "historia_tarjeta"
   | "historia_final"
-  | "historia_nota";
+  | "historia_nota"
+  | "vertex";
 
 function enviar(datos: object) {
   try {
@@ -35,4 +36,8 @@ export function eventoVista(nota: string) {
 
 export function eventoClic(punto: PuntoInteraccion, nota?: string | null) {
   enviar({ t: "clic", punto, nota: nota ?? null });
+}
+
+export function eventoAnuncio(id: string, accion: "ver" | "clic") {
+  enviar({ t: "anuncio", id, accion });
 }
