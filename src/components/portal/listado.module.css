@@ -1,0 +1,352 @@
+.listado {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem 2rem;
+}
+
+@media (max-width: 767px) {
+  .listado {
+    padding: 1rem 1rem 2rem;
+  }
+}
+
+.cabecera {
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 0.75rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cabecera h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.antetitulo {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.descripcion {
+  color: var(--ink-2);
+  font-size: 1.05rem;
+  max-width: 70ch;
+}
+
+.descripcion p {
+  margin: 0;
+}
+
+.conLateral {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 3rem;
+}
+
+@media (max-width: 1023px) {
+  .conLateral {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+}
+
+.lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.lateral h2 {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 0.6rem;
+}
+
+.destacada {
+  margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 2rem 1.5rem;
+}
+
+.vacio {
+  color: var(--ink-2);
+  font-size: 1.1rem;
+}
+
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 2.5rem 0 0;
+  font-weight: 700;
+}
+
+.paginacion ol {
+  display: flex;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.paginacion li {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.paginacion a,
+.paginacion [aria-current] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 0.6rem;
+  border-radius: 6px;
+}
+
+.paginacion [aria-current] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Ficha de persona, tema o autor */
+.ficha {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+}
+
+.fotoFicha {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.cargo {
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+}
+
+.redes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+}
+
+.redes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 600;
+}
+
+.lineaTiempo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lineaTiempo li {
+  display: flex;
+  flex-direction: column;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--accent);
+}
+
+.lineaTiempo time {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.lineaTiempo a {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.3;
+}
+
+.lineaTiempo a:hover {
+  text-decoration: underline;
+}
+
+/* Rejilla de personas (equipo y directorio) */
+.personas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.persona {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.persona img,
+.iniciales {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.iniciales {
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+.persona a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.persona a:hover {
+  text-decoration: underline;
+}
+
+.persona p {
+  margin: 0.15rem 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.municipios {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 767px) {
+  .municipios {
+    grid-template-columns: 1fr;
+  }
+}
+
+.listaMunicipios {
+  columns: 2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.listaMunicipios a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-weight: 600;
+}
+
+/* Búsqueda */
+.formBusqueda {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 40rem;
+  position: relative;
+}
+
+.formBusqueda input {
+  flex: 1;
+  min-height: var(--tap);
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  padding: 0 0.75rem;
+  font-size: 16px;
+}
+
+.formBusqueda button {
+  min-height: var(--tap);
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sugerencias {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(26 29 33 / 14%);
+}
+
+.sugerencias a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--tap);
+  align-items: center;
+  padding: 0 0.6rem;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.sugerencias a:hover,
+.sugerencias a[data-activa="true"] {
+  background: var(--surface);
+}
+
+.sugerencias small {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.quisiste {
+  font-size: 1.05rem;
+}

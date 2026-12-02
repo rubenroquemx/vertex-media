@@ -9,7 +9,22 @@ import { codigoTotp, fallasAxe } from "./ayuda";
 
 test.describe.configure({ mode: "serial" });
 
-const publicas = ["/", "/correcciones", "/admin/entrar", "/admin/recuperar"];
+const publicas = [
+  "/",
+  "/correcciones",
+  "/admin/entrar",
+  "/admin/recuperar",
+  // Fase 2: listados del portal
+  "/nacional",
+  "/tabasco",
+  "/tabasco/centro",
+  "/congresos",
+  "/tema",
+  "/tema/congreso-de-tabasco",
+  "/autor/admin-e2e",
+  "/equipo",
+  "/buscar?q=reforma",
+];
 
 for (const ruta of publicas) {
   test(`axe sin errores en ${ruta}`, async ({ page }) => {

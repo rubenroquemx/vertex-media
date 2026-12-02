@@ -7,6 +7,7 @@ import "dotenv/config";
 import { crearPrisma } from "../../src/server/prisma-cliente";
 import { hashContrasena } from "../../src/server/auth/password";
 import { cifrar } from "../../src/server/crypto/cifrado";
+import { MAPA_MUNICIPIOS } from "../../src/lib/municipios";
 
 export const E2E = {
   admin: { email: "admin-e2e@vertex.test", password: "pozol frio con cacao 2026" },
@@ -44,6 +45,10 @@ export default async function preparar() {
         passwordHash: await hashContrasena(E2E.redactor.password),
       },
     });
+    // Vaciar Media también vacía Tag (la foto de las fichas): se vuelven a cargar los 17 municipios.
+    for (const m of MAPA_MUNICIPIOS) {
+      await prisma.tag.upsert({ where: { slug: m.slug }, update: { deletedAt: null }, create: { nombre: m.nombre, slug: m.slug, tipo: "MUNICIPIO" } });
+    }
     await prisma.section.upsert({ where: { slug: "congresos" }, update: {}, create: { nombre: "Congresos", slug: "congresos" } });
     await prisma.tag.upsert({
       where: { slug: "congreso-de-tabasco" },
