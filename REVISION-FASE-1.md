@@ -70,6 +70,8 @@ Hecho:
 - ~~Correo SMTP en producción~~ con Resend desde `boletin.vertexapp.org`: el correo de recuperación llegó (1 de diciembre).
 - ~~Construir las imágenes y comprobar que `web` y `worker` arrancan~~: corren en Easypanel desde el 1 de diciembre y `https://media.vertexapp.org/api/salud` responde `ok`.
 
-Falta:
-1. **Quedan sin prueba de punta a punta** (sí tienen prueba de lógica): la respuesta 301 del proxy y que una nota programada salga en ± 1 min con el worker y BullMQ corriendo. Se pueden comprobar a mano en producción programando una nota de prueba.
-2. **Aprobación de Rubén:** "Fase 1 cerrada".
+- ~~Aprobación de Rubén~~: "Fase 1 cerrada" (1 de diciembre de 2026).
+
+Queda como observación para la Fase 3: la respuesta 301 del proxy y que una nota programada salga en ± 1 min con el worker y BullMQ corriendo tienen prueba de lógica, pero no de punta a punta.
+
+**Estado: Fase 1 cerrada.**
