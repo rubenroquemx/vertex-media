@@ -24,7 +24,8 @@ export function MapaTabasco({
   const w = cols * (ANCHO + SEP);
   const h = filas * (ALTO + SEP);
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className={s.mapa} role="img" aria-label={titulo}>
+    // Con enlaces es un grupo de controles (no una imagen: no se pueden anidar controles en una imagen).
+    <svg viewBox={`0 0 ${w} ${h}`} className={s.mapa} role={enlaces ? "group" : "img"} aria-label={titulo}>
       {MAPA_MUNICIPIOS.map((m) => {
         const x = m.col * (ANCHO + SEP);
         const y = m.fila * (ALTO + SEP);

@@ -17,6 +17,7 @@ export const ACCIONES = [
   "nota.retirar",
   "nota.corregir",
   "etiquetas.administrar",
+  "portada.administrar",
   "secciones.administrar",
   "fuentes.administrar",
   "usuarios.administrar",
@@ -44,6 +45,8 @@ const MATRIZ: Record<Accion, readonly Rol[]> = {
   "nota.corregir": EDITORES,
   // Las etiquetas las usa el checklist; EDITOR y ADMIN las mantienen (PLAN-FASE-1).
   "etiquetas.administrar": EDITORES,
+  // Qué nota va en cada espacio de la portada (SPEC 10): quien puede publicar.
+  "portada.administrar": EDITORES,
   "secciones.administrar": ADMIN,
   "fuentes.administrar": ADMIN,
   "usuarios.administrar": ADMIN,

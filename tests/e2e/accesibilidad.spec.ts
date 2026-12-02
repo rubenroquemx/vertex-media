@@ -77,6 +77,7 @@ test.describe("panel", () => {
       "/admin/usuarios",
       "/admin/cuenta",
       "/admin/etiquetas",
+      "/admin/portada",
       "/admin/secciones",
       "/admin/auditoria",
       "/admin/estado",

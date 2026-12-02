@@ -28,6 +28,7 @@ export type AccionAuditoria =
   | "nota.restaurada"
   | "ajuste.cambiado"
   | "seccion.cambiada"
+  | "portada.cambiada"
   | "media.subida"
   | "media.editada";
 

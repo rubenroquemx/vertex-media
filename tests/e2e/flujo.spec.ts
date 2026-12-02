@@ -119,6 +119,21 @@ test("ADMIN: crear, publicar, corregir y retirar una nota", async ({ page, reque
   expect(bloqueos).toEqual([]);
   await vista.close();
 
+  // Portada (SPEC 10): el editor elige la principal y activa la franja En vivo.
+  const editor = page.url();
+  await page.goto("/admin/portada");
+  const principal = page.getByLabel("Nota", { exact: true });
+  const valor = await principal.locator("option", { hasText: "El Congreso de Tabasco aprueba la reforma electoral" }).getAttribute("value");
+  await principal.selectOption(valor!);
+  await page.getByLabel("Mostrar la franja En vivo").check();
+  await page.getByLabel("Qué está pasando").fill("Sesión del Congreso: votación en curso");
+  await page.getByRole("button", { name: "Guardar portada" }).click();
+  await expect(page.getByText("Portada guardada.")).toBeVisible();
+  const portada = await (await request.get("/")).text();
+  expect(portada).toContain("Sesión del Congreso: votación en curso");
+  expect(portada).toContain("El Congreso de Tabasco aprueba la reforma electoral");
+  await page.goto(editor);
+
   // Corrección pública
   await page.getByLabel("Bajada").fill("La votación fue de 24 a 11 en el pleno.");
   await page.getByLabel(/Corrección pública/).check();

@@ -53,7 +53,8 @@ export async function cargarSitio(): Promise<DatosSitio> {
   return {
     nombre: typeof nombre === "string" && nombre.trim() ? nombre.trim() : "Vertex",
     secciones,
-    municipios,
+    // Orden alfabético del español (Cárdenas antes de Centla), sin depender de la intercalación de la base.
+    municipios: [...municipios].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
     redes: esquemaRedes.parse(redes ?? {}),
     whatsapp: url.safeParse(whatsapp).success ? (whatsapp as string) : null,
   };
