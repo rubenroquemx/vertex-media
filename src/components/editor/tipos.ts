@@ -9,6 +9,8 @@ export interface MediaInfo {
   alto: number;
   url: string | null;
   pieDeFoto?: string | null;
+  /** Notas publicadas este mes con esta foto como principal (aviso desde 3, 12.6). */
+  usosMes?: number;
 }
 
 export interface NotaEditor {

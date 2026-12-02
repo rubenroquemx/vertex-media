@@ -47,8 +47,8 @@ async function rutaNota(request: NextRequest, csp: string, dev: boolean): Promis
 export async function proxy(request: NextRequest) {
   const dev = process.env.NODE_ENV === "development";
   const nonce = generarNonce();
-  const csp = construirCsp(nonce, { dev });
   const esPanel = request.nextUrl.pathname.startsWith("/admin");
+  const csp = construirCsp(nonce, { dev, panel: esPanel });
 
   if (!esPanel && request.method === "GET") {
     const especial = await rutaNota(request, csp, dev);

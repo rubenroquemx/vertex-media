@@ -11,14 +11,15 @@ export function generarNonce(): string {
   return btoa(bin);
 }
 
-export function construirCsp(nonce: string, opciones: { dev: boolean }): string {
-  const { dev } = opciones;
+export function construirCsp(nonce: string, opciones: { dev: boolean; panel?: boolean }): string {
+  const { dev, panel = false } = opciones;
   const directivas = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     // En desarrollo Next.js inyecta estilos en línea para la recarga en vivo.
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
-    "img-src 'self' blob: data:",
+    // En el panel se ven las miniaturas de Wikimedia Commons antes de importarlas (12.6).
+    `img-src 'self' blob: data:${panel ? " https://upload.wikimedia.org https://thumb.wikimedia.org" : ""}`,
     "font-src 'self'",
     "connect-src 'self'",
     // Videos incrustados en notas (YouTube, X, Facebook).

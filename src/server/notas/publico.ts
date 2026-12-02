@@ -63,7 +63,9 @@ export function aPlantilla(n: NotaConTodo): DatosPlantilla {
     actualizadaEn: n.actualizadaEn?.toISOString() ?? null,
     tiempoLectura: n.tiempoLectura,
     iaUsada: n.iaUsada,
-    imagen: imagenPublica(n.imagen, 1200),
+    imagen: imagenPublica(n.imagen, 1200, "16x9"),
+    // Imagen para redes de 1200×630 (14.3): el recorte "og" si existe.
+    imagenSocial: imagenPublica(n.imagen, 1200, "og"),
     lectura: {
       porQueImporta: n.porQueImporta,
       quePaso: n.quePaso,

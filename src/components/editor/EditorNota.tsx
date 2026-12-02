@@ -22,6 +22,7 @@ import { DialogoBloque } from "./DialogoBloque";
 import { DatosImagen, ZonaSubida } from "./SubirImagen";
 import { SelectorEtiquetas, type EtiquetaOpcion } from "./SelectorEtiquetas";
 import { EditorBloques } from "./EditorBloques";
+import { CambiarImagen, MAX_USOS_MES } from "./CambiarImagen";
 import { EditorFuentes } from "./EditorFuentes";
 import type { MediaInfo, NotaEditor, OpcionesEditor, PermisosEditor } from "./tipos";
 import s from "./editor.module.css";
@@ -781,24 +782,25 @@ export function EditorNota({
                 }}
               />
             ) : null}
-            {!soloLectura && imagenes.length > 0 ? (
+            {campos.imagen && (campos.imagen.usosMes ?? 0) >= MAX_USOS_MES ? (
+              <Aviso tipo="atencion">
+                Esta foto ya es la principal de {campos.imagen.usosMes} notas este mes. Mejor usa otra (12.6).
+              </Aviso>
+            ) : null}
+            {!soloLectura ? (
               <details className={s.recientes}>
-                <summary>Usar una foto ya subida</summary>
-                <ul className={s.galeria}>
-                  {imagenes.slice(0, 12).map((i) => (
-                    <li key={i.id}>
-                      <button
-                        type="button"
-                        aria-pressed={campos.imagen?.id === i.id}
-                        aria-label={`Usar foto: ${i.alt || "sin texto alternativo"}`}
-                        onClick={() => cambiar("imagen", i)}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- variante propia */}
-                        {i.url ? <img src={i.url} alt="" /> : <span>{i.alt}</span>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <summary>Cambiar imagen: fototeca, Commons o tarjeta</summary>
+                <CambiarImagen
+                  csrf={csrf}
+                  tagIds={campos.tagIds}
+                  titular={campos.titular}
+                  cobertura={campos.cobertura}
+                  elegidaId={campos.imagen?.id ?? null}
+                  alElegir={(m) => {
+                    setImagenes((l) => (l.some((x) => x.id === m.id) ? l : [m, ...l]));
+                    cambiar("imagen", m);
+                  }}
+                />
               </details>
             ) : null}
           </section>

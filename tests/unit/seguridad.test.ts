@@ -21,6 +21,11 @@ describe("cabeceras y CSP", () => {
     expect(csp).toContain("object-src 'none'");
   });
 
+  it("solo el panel acepta imágenes de Wikimedia Commons; el portal, solo las propias", () => {
+    expect(construirCsp("abc", { dev: false, panel: true })).toContain("img-src 'self' blob: data: https://upload.wikimedia.org https://thumb.wikimedia.org");
+    expect(construirCsp("abc", { dev: false })).toContain("img-src 'self' blob: data:;");
+  });
+
   it("producción lleva HSTS; el panel lleva noindex y sin caché", () => {
     const h = cabecerasSeguridad({ dev: false, esPanel: true });
     expect(h["Strict-Transport-Security"]).toMatch(/max-age=\d+/);

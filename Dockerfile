@@ -6,8 +6,9 @@ ENV TZ=America/Mexico_City \
     APP_TIMEZONE=America/Mexico_City \
     NEXT_TELEMETRY_DISABLED=1
 # OpenSSL: lo necesita el motor de migraciones de Prisma (prisma migrate deploy).
+# fonts-dejavu-core: letra para la tarjeta tipográfica que se dibuja con sharp (12.6).
 RUN apt-get update \
- && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && apt-get install -y --no-install-recommends openssl ca-certificates fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 

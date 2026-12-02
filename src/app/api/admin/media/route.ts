@@ -66,7 +66,8 @@ export async function POST(req: NextRequest) {
     });
   } catch (e) {
     if (e instanceof ImagenRechazada) return error(e.message, 415);
-    console.error("[media] error al procesar la imagen");
+    // Solo el mensaje técnico (sharp, disco); nunca datos del usuario.
+    console.error("[media] error al procesar la imagen:", e instanceof Error ? e.message : String(e));
     return error("No se pudo procesar la imagen.", 500);
   }
 }

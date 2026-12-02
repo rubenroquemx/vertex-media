@@ -179,8 +179,10 @@ test("ADMIN: programar una nota a una hora futura", async ({ page }) => {
   await page.getByLabel("Agregar etiqueta").press("Enter");
 
   // Reusar la foto que ya se subió en la prueba anterior.
-  await page.getByText("Usar una foto ya subida").click();
-  await page.getByRole("button", { name: /Usar foto: Pleno del Congreso/ }).click();
+  // Reusar la foto desde la fototeca (12.6): "Cambiar imagen" → Fototeca.
+  await page.getByText("Cambiar imagen: fototeca, Commons o tarjeta").click();
+  await page.getByRole("button", { name: "Fototeca", exact: true }).click();
+  await page.getByRole("button", { name: /Usar foto: Pleno del Congreso/ }).first().click();
   await expect(page.getByText("1600 × 900 px")).toBeVisible();
 
   const enCinco = new Date(Date.now() + 5 * 60_000)

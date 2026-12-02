@@ -17,8 +17,9 @@ const recortar = (t: string, max: number) => (t.length <= max ? t : `${t.slice(0
 export function metadatosNota(n: DatosPlantilla, medio: string): Metadata {
   const url = n.ruta ? urlAbsoluta(n.ruta) : undefined;
   const descripcion = recortar(n.bajada ?? n.lectura.porQueImporta ?? n.titular, 160);
-  const imagen = n.imagen
-    ? [{ url: urlAbsoluta(n.imagen.src), width: Math.min(1200, n.imagen.ancho), alt: n.imagen.alt }]
+  const img = n.imagenSocial ?? n.imagen;
+  const imagen = img
+    ? [{ url: urlAbsoluta(img.src), width: Math.min(1200, img.ancho), height: Math.round((Math.min(1200, img.ancho) * img.alto) / img.ancho), alt: img.alt }]
     : undefined;
   const temas = n.etiquetas.map((t) => t.nombre);
   return {

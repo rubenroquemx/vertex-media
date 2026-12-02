@@ -43,6 +43,8 @@ export interface ImagenProcesada {
   ancho: number;
   alto: number;
   variantes: Variante[];
+  /** Copia ya girada y sin metadatos (WebP de alta calidad, máximo 2400 px) para generar los recortes. */
+  fuente: Buffer;
 }
 
 export async function procesarImagen(entrada: Buffer): Promise<ImagenProcesada> {
@@ -77,5 +79,6 @@ export async function procesarImagen(entrada: Buffer): Promise<ImagenProcesada> 
     const avif = await redim.clone().avif({ quality: 55, effort: 4 }).toBuffer({ resolveWithObject: true });
     variantes.push({ ancho, alto: avif.info.height, formato: "avif", datos: avif.data });
   }
-  return { ancho: anchoReal, alto: altoReal, variantes };
+  const fuente = await base.clone().resize({ width: ANCHOS.at(-1)!, withoutEnlargement: true }).webp({ quality: 90 }).toBuffer();
+  return { ancho: anchoReal, alto: altoReal, variantes, fuente };
 }

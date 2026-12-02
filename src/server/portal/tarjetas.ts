@@ -19,7 +19,7 @@ export const SELECT_TARJETA = {
   seccion: { select: { slug: true, nombre: true } },
   municipio: { select: { nombre: true, slug: true } },
   autor: { select: { nombre: true, slug: true } },
-  imagen: { select: { variantes: true, ancho: true, alto: true, alt: true, credito: true, pieDeFoto: true } },
+  imagen: { select: { variantes: true, recortes: true, ancho: true, alto: true, alt: true, credito: true, pieDeFoto: true } },
 } satisfies Prisma.ArticleSelect;
 
 export type FilaTarjeta = Prisma.ArticleGetPayload<{ select: typeof SELECT_TARJETA }>;
@@ -58,7 +58,7 @@ export function aTarjeta(n: FilaTarjeta): Tarjeta {
     publicadaEn: n.publicadaEn?.toISOString() ?? null,
     actualizadaEn: n.actualizadaEn?.toISOString() ?? null,
     tiempoLectura: n.tiempoLectura,
-    imagen: imagenPublica(n.imagen, 800),
+    imagen: imagenPublica(n.imagen, 800, "16x9"),
   };
 }
 

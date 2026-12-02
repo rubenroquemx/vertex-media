@@ -388,6 +388,8 @@ model Tag {
   cargo       String?  @db.VarChar(160)
   fotoId      String?  @db.Uuid
   foto        Media?   @relation("FotoEtiqueta", fields: [fotoId], references: [id], onDelete: SetNull)
+  // Fotos de la fototeca con esta etiqueta (persona, institución, municipio, tema).
+  fotos       Media[]  @relation("EtiquetasMedia")
 
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
@@ -415,11 +417,19 @@ model Media {
   urlOrigen   String?
   subidaPorId String?     @db.Uuid
   subidaPor   User?       @relation("MediaSubidaPor", fields: [subidaPorId], references: [id], onDelete: SetNull)
+  // Fototeca (12.6): autor y datos de la cámara (IPTC) leídos antes de borrar los metadatos; nunca la ubicación.
+  autor          String?   @db.VarChar(160)
+  fechaCaptura   DateTime? @db.Timestamptz(3)
+  descripcionIptc String?  @db.VarChar(600)
+  // Punto focal { x, y } de 0 a 1 y recortes 16:9, 4:3, 1:1, 9:16 y 1200×630 generados a partir de él.
+  puntoFocal     Json      @default("{\"x\":0.5,\"y\":0.5}")
+  recortes       Json      @default("{}")
 
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
   deletedAt DateTime? @db.Timestamptz(3)
 
+  etiquetasFoto Tag[]   @relation("EtiquetasMedia")
   notas     Article[] @relation("ImagenNota")
   autores   User[]    @relation("FotoAutor")
   etiquetas Tag[]     @relation("FotoEtiqueta")

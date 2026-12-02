@@ -42,6 +42,7 @@ export interface DatosPlantilla {
   tiempoLectura: number;
   iaUsada: boolean;
   imagen: ImagenPublica | null;
+  imagenSocial: ImagenPublica | null;
   lectura: DatosLectura;
   bloques: Bloque[];
   fuentes: Array<{ medio: string; url: string; queDatoAporta: string | null }>;

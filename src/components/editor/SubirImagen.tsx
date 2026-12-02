@@ -25,37 +25,54 @@ export function ZonaSubida({
   csrf,
   alSubir,
   texto = "Arrastra una foto aquí o haz clic para elegirla",
+  multiple = false,
 }: {
   csrf: string;
   alSubir: (m: MediaInfo) => void;
   texto?: string;
+  /** Carga masiva (fototeca, 12.6): varias fotos a la vez, una tras otra. */
+  multiple?: boolean;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [subiendo, setSubiendo] = useState(false);
+  const [progreso, setProgreso] = useState<{ actual: number; total: number } | null>(null);
   const [encima, setEncima] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
   const idEntrada = useId();
   const idAyuda = useId();
 
-  async function subir(archivo: File | undefined) {
-    if (!archivo || subiendo) return;
-    setError(null);
-    if (!TIPOS.includes(archivo.type)) return setError("Usa una foto JPG, PNG, WebP o AVIF.");
-    if (archivo.size > MAXIMO) return setError("La foto pesa más de 10 MB.");
+  /** Sube una foto; regresa el mensaje de error o null. */
+  async function subirUna(archivo: File): Promise<string | null> {
+    if (!TIPOS.includes(archivo.type)) return `${archivo.name}: usa una foto JPG, PNG, WebP o AVIF.`;
+    if (archivo.size > MAXIMO) return `${archivo.name}: pesa más de 10 MB.`;
     const datos = new FormData();
     datos.set("archivo", archivo);
-    setSubiendo(true);
     try {
       const r = await fetch("/api/admin/media", { method: "POST", headers: { "x-csrf": csrf }, body: datos });
       const m = (await r.json()) as MediaInfo & { error?: string };
-      if (!r.ok) return setError(m.error ?? "No se pudo subir la foto.");
+      if (!r.ok) return m.error ?? "No se pudo subir la foto.";
       alSubir(m);
+      return null;
     } catch {
-      setError("No se pudo subir la foto. Revisa tu conexión.");
-    } finally {
-      setSubiendo(false);
-      if (entrada.current) entrada.current.value = "";
+      return "No se pudo subir la foto. Revisa tu conexión.";
     }
+  }
+
+  async function subir(lista: FileList | File[] | null | undefined) {
+    const archivos = Array.from(lista ?? []).slice(0, multiple ? 30 : 1);
+    if (!archivos.length || subiendo) return;
+    setError(null);
+    setSubiendo(true);
+    const errores: string[] = [];
+    for (const [i, a] of archivos.entries()) {
+      setProgreso({ actual: i + 1, total: archivos.length });
+      const e = await subirUna(a);
+      if (e) errores.push(e);
+    }
+    setSubiendo(false);
+    setProgreso(null);
+    if (entrada.current) entrada.current.value = "";
+    if (errores.length) setError(errores.join(" "));
   }
 
   return (
@@ -74,13 +91,13 @@ export function ZonaSubida({
         onDrop={(e) => {
           e.preventDefault();
           setEncima(false);
-          void subir(e.dataTransfer.files[0]);
+          void subir(e.dataTransfer.files);
         }}
       >
         <span className={s.zonaIcono} aria-hidden="true">
           ⤒
         </span>
-        <span>{subiendo ? "Subiendo foto…" : texto}</span>
+        <span>{subiendo ? (progreso && progreso.total > 1 ? `Subiendo foto ${progreso.actual} de ${progreso.total}…` : "Subiendo foto…") : texto}</span>
         <small id={idAyuda}>JPG, PNG, WebP o AVIF · hasta 10 MB · mínimo 1200 px de ancho para publicar</small>
         <input
           ref={entrada}
@@ -88,10 +105,11 @@ export function ZonaSubida({
           className="sr-only"
           type="file"
           accept={TIPOS.join(",")}
-          aria-label="Subir foto"
+          aria-label={multiple ? "Subir fotos" : "Subir foto"}
           aria-describedby={idAyuda}
+          multiple={multiple}
           disabled={subiendo}
-          onChange={(e) => void subir(e.target.files?.[0])}
+          onChange={(e) => void subir(e.target.files)}
         />
       </label>
     </div>
